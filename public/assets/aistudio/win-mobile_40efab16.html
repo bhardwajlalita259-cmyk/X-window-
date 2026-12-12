@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WinMobile — Windows OS for Mobile (Web Edition)</title>
+<!-- Real Google Custom Search — powers the Browser app -->
+<script async src="https://cse.google.com/cse.js?cx=d65a5c33c0ea64401"></script>
+<style>
+  :root { --accent: #0078D7; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: #111; display: block; padding: var(--bp,12px); min-height: 100vh; font-family: 'Segoe UI', system-ui, sans-serif; }
+  .phone { width: var(--pw,380px); height: var(--ph,720px); margin: 0 auto; flex-shrink: 0; background: #000; border-radius: var(--pr,28px); padding: var(--pb,10px); box-shadow: 0 20px 60px rgba(0,0,0,.6); position: relative; }
+  .screen { width: 100%; height: 100%; background: var(--wall,#0C0C0C); border-radius: max(0px, calc(var(--pr,28px) - var(--pb,10px))); padding-bottom: var(--nbh,0px); overflow: hidden; overflow: clip; display: flex; flex-direction: column; position: relative; }
+  .screen.nocursor, .screen.nocursor * { cursor: none !important; }
+  .statusbar { height: var(--sbh,28px); background: #171717; display: flex; justify-content: space-between; align-items: center; padding: 0 12px; color: #fff; font-size: 12px; font-weight: 600; flex-shrink: 0; position: relative; z-index: 120; }
+  .mousebtn { background: transparent; border: 1px solid #444; color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 12px; cursor: pointer; }
+  .mousebtn.on { background: var(--accent); border-color: var(--accent); }
+  .tiles { flex: 1; overflow-y: auto; padding: 8px; display: grid; zoom: var(--ui,1); grid-template-columns: repeat(var(--cols,3), 1fr); gap: 6px; align-content: start; }
+  .tile { background: var(--accent); border-radius: 4px; padding: 8px; color: #fff; cursor: pointer; min-height: 78px; display: flex; flex-direction: column; justify-content: space-between; transition: transform .08s; user-select: none; }
+  .tile:active { transform: scale(.95); }
+  .tile.wide { grid-column: span 2; }
+  .tile.dark { background: #1F1F1F; }
+  .tile .icon { width: 26px; height: 26px; }
+  .tile .name { font-size: 11px; font-weight: 600; }
+  .tile .live { font-size: 22px; font-weight: 300; }
+  .tile .sub { font-size: 10px; opacity: .85; }
+  .startbar { height: 52px; background: #171717; display: flex; align-items: center; flex-shrink: 0; position: relative; z-index: 60; }
+  .startbtn { flex: 1; text-align: center; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; line-height: 52px; }
+  .startbtn:active { background: #2a2a2a; }
+  .accents { display: flex; gap: 8px; padding: 0 14px; }
+  .dot { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+  .dot.sel { border-color: #fff; }
+  .appwin { position: absolute; inset: var(--sbh,28px) 0 var(--nbh,0px) 0; background: #1a1a1a; transform: translateY(100%); transition: transform .25s; display: flex; flex-direction: column; z-index: 10; }
+  .appwin.open { transform: translateY(0); }
+  .apptitle { height: 44px; background: var(--accent); color: #fff; display: flex; align-items: center; padding: 0 8px; font-weight: 700; font-size: 15px; flex-shrink: 0; }
+  .back { width: 34px; height: 34px; border: none; background: transparent; color: #fff; font-size: 20px; cursor: pointer; margin-right: 6px; }
+  .appbody { flex: 1; overflow-y: auto; color: #eee; font-size: 13px; }
+  .appbody.pad { padding: 12px; }
+  /* Calculator */
+  .calc .disp { background: #000; color: #fff; font-size: 34px; text-align: right; padding: 16px 10px; min-height: 62px; }
+  .calc .keys { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .calc button { height: 54px; font-size: 18px; border: 1px solid #333; background: #262626; color: #fff; cursor: pointer; }
+  .calc button.op { background: #333; }
+  .calc button.eq { background: var(--accent); }
+  /* Browser */
+  .browser .addrbar { display: flex; gap: 6px; padding: 8px; background: #171717; }
+  .browser input { flex: 1; background: #262626; border: none; border-radius: 4px; color: #fff; padding: 8px 10px; font-size: 13px; outline: none; }
+  .browser .go { background: var(--accent); border: none; color: #fff; padding: 0 16px; border-radius: 4px; cursor: pointer; font-weight: 600; }
+  .browser .viewport { flex: 1; overflow: hidden; background: #fff; }
+  .browser .home { padding: 20px; color: #333; }
+  .browser .home .engine { margin: 16px 0; }
+  /* Notes */
+  .appbody textarea { width: 100%; height: 85%; background: #242424; color: #eee; border: none; padding: 10px; font-size: 14px; resize: none; outline: none; font-family: inherit; }
+  /* Photos */
+  .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .photos div { aspect-ratio: 1; border-radius: 4px; }
+  .storeitem { background: #262626; border-radius: 6px; padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .getbtn { background: var(--accent); border: none; color: #fff; padding: 5px 14px; border-radius: 3px; cursor: pointer; font-weight: 600; }
+  .toast { position: absolute; bottom: calc(60px + var(--nbh,0px)); left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; padding: 8px 18px; border-radius: 4px; font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 150; white-space: nowrap; }
+  /* Google CSE restyle to fit phone */
+  .gcse-searchbox { max-width: 100% !important; }
+
+  /* ===== EMULATOR ===== */
+  .phone.full { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; padding: 0; box-shadow: none; margin: 0; }
+  .phone.full .screen { border-radius: 0; }
+  .tiles.c1 .tile.wide { grid-column: span 1; }
+  .statusbar.hidden { display: none; }
+  .notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); background: #000; z-index: 125; pointer-events: none; display: none; }
+  .notch.punch { display: block; top: 7px; width: 12px; height: 12px; border-radius: 50%; }
+  .notch.notch { display: block; width: 120px; height: 22px; border-radius: 0 0 14px 14px; }
+  .notch.island { display: block; top: 6px; width: 90px; height: 24px; border-radius: 14px; }
+  .navbar { position: absolute; left: 0; right: 0; bottom: 0; height: var(--nbh,0px); background: #000; z-index: 40; display: none; align-items: center; justify-content: space-around; }
+  .navbar.show { display: flex; }
+  .navbar button { background: transparent; border: none; color: #fff; font-size: 18px; width: 80px; height: 100%; cursor: pointer; }
+  .emu label { display: block; margin: 12px 0 4px; font-weight: 600; }
+  .emu select, .emu input[type=number] { width: 100%; background: #262626; color: #fff; border: 1px solid #444; border-radius: 4px; padding: 8px; font-size: 14px; }
+  .emu input[type=range] { width: 100%; }
+  .emu .two { display: flex; gap: 8px; }
+  .emu .emubtn { background: var(--accent); color: #fff; border: none; border-radius: 4px; padding: 9px 14px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+  .emu .emubtn.gray { background: #444; }
+  .emu .info { background: #262626; border-radius: 6px; padding: 8px 10px; font-size: 12px; opacity: .9; }
+  .emu .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .emu .sw { width: 34px; height: 34px; border-radius: 6px; border: 2px solid transparent; cursor: pointer; }
+  .emu .sw.sel { border-color: #fff; }
+  .emu .switch { margin-bottom: 8px; }
+
+  /* ===== IN-APP PAGE VIEWER ===== */
+  #viewer { position: absolute; left: 0; right: 0; top: 80px; bottom: 0; background: #fff; z-index: 20; display: none; flex-direction: column; }
+  #viewer.show { display: flex; }
+  #viewer .vbar { height: 38px; background: #171717; display: flex; align-items: center; gap: 6px; padding: 0 6px; flex-shrink: 0; }
+  #viewer .vbar button { background: #262626; border: none; color: #fff; border-radius: 4px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
+  #viewer .vurl { flex: 1; color: #bbb; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #frames { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #viewer iframe { flex: 1; width: 100%; border: none; background: #fff; }
+  #viewer .vhint { background: #333; color: #ddd; font-size: 11px; padding: 4px 8px; flex-shrink: 0; }
+
+  /* ===== MOUSE CURSOR ===== */
+  /* touchpad layer: drag = move cursor, tap = click, two fingers = scroll */
+  #touchpad { position: absolute; left: 0; right: 0; top: var(--sbh,28px); bottom: 0; z-index: 100; display: none; touch-action: none; }
+  #cursor { position: absolute; left: 0; top: 0; width: 22px; height: 28px; z-index: 130; pointer-events: none; display: none; will-change: transform; filter: drop-shadow(1px 2px 2px rgba(0,0,0,.6)); }
+  #cursor.press { transform-origin: 0 0; }
+  .ripple { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid #fff; background: rgba(255,255,255,.25); z-index: 125; pointer-events: none; animation: rip .4s ease-out forwards; }
+  @keyframes rip { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+  .switch { display: flex; align-items: center; justify-content: space-between; background: #262626; padding: 10px 12px; border-radius: 6px; margin-bottom: 16px; }
+  .switch button { background: #444; border: none; color: #fff; padding: 5px 16px; border-radius: 12px; cursor: pointer; font-weight: 600; }
+  .switch button.on { background: var(--accent); }
+
+  /* ===== TABS ===== */
+  .tabstrip { height: 36px; background: #0f0f0f; display: flex; align-items: stretch; flex-shrink: 0; }
+  #tabList { flex: 1; display: flex; gap: 2px; overflow-x: auto; padding: 4px 4px 0; scrollbar-width: none; }
+  .tab { display: flex; align-items: center; flex: 1 0 96px; max-width: 160px; background: #262626; color: #bbb; border-radius: 6px 6px 0 0; font-size: 11px; cursor: pointer; padding-left: 8px; }
+  .tab.sel { background: #3a3a3a; color: #fff; box-shadow: inset 0 2px 0 var(--accent); }
+  .tab span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tab button { background: transparent; border: none; color: inherit; width: 30px; height: 100%; font-size: 16px; cursor: pointer; }
+  .newtab { width: 38px; background: transparent; border: none; color: #fff; font-size: 22px; cursor: pointer; }
+  /* ===== ARRANGE / RECENTS / SETTINGS ROWS ===== */
+  .barbtn { background: transparent; border: none; color: #fff; font-size: 18px; width: 38px; height: 52px; cursor: pointer; flex-shrink: 0; }
+  .barbtn.on { background: var(--accent); }
+  .arrangebar { display: none; align-items: center; justify-content: space-between; gap: 8px; background: #262626; color: #fff; font-size: 11px; padding: 6px 10px; flex-shrink: 0; }
+  .arrangebar.show { display: flex; }
+  .arrangebar button { background: var(--accent); border: none; color: #fff; border-radius: 4px; padding: 6px 14px; font-weight: 600; cursor: pointer; }
+  .tiles.arranging .tile { touch-action: none; outline: 1px dashed rgba(255,255,255,.6); outline-offset: -3px; }
+  .tiles.arranging .tile:active { transform: none; }
+  .tiles .tile.picked { outline: 3px solid #fff; }
+  .tiles .tile.dragging { opacity: .8; position: relative; z-index: 5; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #262626; border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
+  .row small { opacity: .7; }
+  .row button { background: #444; border: none; color: #fff; width: 32px; height: 32px; border-radius: 4px; font-size: 18px; cursor: pointer; }
+  #fEditor textarea { flex: 1; width: 100%; background: #242424; color: #eee; border: none; padding: 10px; font-size: 14px; resize: none; outline: none; font-family: inherit; min-height: 0; }
+</style>
+</head>
+<body>
+
+<div class="phone"><div class="screen" id="screen">
+  <div class="statusbar" id="statusbar"><span id="clock">--:--</span><span style="display:flex;gap:8px;align-items:center"><button class="mousebtn" id="mouseBtn" onclick="toggleMouse()">🖱 Mouse</button><span id="batt">🔋 100%</span></span></div>
+
+  <div class="tiles" id="tiles">
+    <div class="tile wide dark" data-app="clockapp" onclick="openApp('clockapp')">
+      <div><div class="live" id="bigclock">--:--</div><div class="sub" id="bigdate"></div></div>
+      <div class="name">Clock</div>
+    </div>
+    <div class="tile" data-app="weather" onclick="openApp('weather')">
+      <div><div class="live" id="wtemp">28°</div><div class="sub">Bhubaneswar ☀️</div></div>
+      <div class="name">Weather</div>
+    </div>
+    <div class="tile dark" data-app="browser" onclick="openApp('browser')">
+      <svg class="icon" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm7.93 9h-3.02a15.7 15.7 0 0 0-1.2-5.4A8.02 8.02 0 0 1 19.93 11zM12 4.06c.9 1.16 1.61 3.28 1.83 6.94h-3.66c.22-3.66.93-5.78 1.83-6.94zM4.29 13h3.02c.14 2.08.62 3.94 1.2 5.4A8.02 8.02 0 0 1 4.29 13zM7.31 6.6A15.7 15.7 0 0 0 6.11 11H3.09a8.02 8.02 0 0 1 4.22-4.4zM4.29 15a8.02 8.02 0 0 0 4.22 4.4c-.58-1.46-1.06-3.32-1.2-5.4h-3.02zm7.71 4.94c-.9-1.16-1.61-3.28-1.83-6.94h3.66c-.22 3.66-.93 5.78-1.83 6.94zm2.63-.54c.58-1.46 1.06-3.32 1.2-5.4h3.02a8.02 8.02 0 0 1-4.22 4.4z"/></svg>
+      <div class="name">Browser</div>
+    </div>
+    <div class="tile dark" data-app="calc" onclick="openApp('calc')"><svg class="icon" viewBox="0 0 24 24" fill="#fff"><path d="M19 2H5a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-7 18H5v-4h7v4zm0-6H5v-4h7v4zm0-6H5V4h7v4zm7 12h-5v-4h5v4zm0-6h-5v-4h5v4zm0-6h-5V4h5v4z"/></svg><div class="name">Calculator</div></div>
+    <div class="tile dark" data-app="notes" onclick="openApp('notes')"><svg class="icon" viewBox="0 0 24 24" fill="#fff"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg><div class="name">Notes</div></div>
+    <div class="tile dark" data-app="photos" onclick="openApp('photos')"><svg class="icon" viewBox="0 0 24 24" fill="#fff"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg><div class="name">Photos</div></div>
+    <div class="tile dark" data-app="files" onclick="openApp('files');fRender()"><svg class="icon" viewBox="0 0 24 24" fill="#FFB300"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg><div class="name">Files</div></div>
+    <div class="tile dark" data-app="store" onclick="openApp('store')"><svg class="icon" viewBox="0 0 24 24" fill="#fff"><path d="M4 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 2 6a2 2 0 0 1 2-2z"/></svg><div class="name">Store</div></div>
+    <div class="tile dark" data-app="settings" onclick="openApp('settings')"><svg class="icon" viewBox="0 0 24 24" fill="#fff"><path d="M19.14 12.94a7.5 7.5 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.4 7.4 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.65 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.5 7.5 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.42.34.61.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.25.42.5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54a7.4 7.4 0 0 0 1.62-.94l2.39.96c.24.1.5 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg><div class="name">Settings</div></div>
+  </div>
+
+  <div class="arrangebar" id="arrangebar"><span>App ko drag karo, ya pehle app tap karo phir nayi jagah</span><button onclick="setArrange(false)">Done</button></div>
+
+  <div class="startbar">
+    <div class="startbtn" onclick="goStart()">⊞ Start</div>
+    <div class="accents" id="accents"></div>
+    <button class="barbtn" id="arrangeBtn" onclick="setArrange(!arranging)" title="Apps ki jagah badlo">✥</button>
+    <button class="barbtn" onclick="openRecents()" title="Khule hue apps">▢</button>
+  </div>
+
+  <!-- Clock -->
+  <div class="appwin" id="app-clockapp">
+    <div class="apptitle"><button class="back" onclick="closeApp()">←</button>Clock</div>
+    <div class="appbody pad" style="text-align:center;padding-top:60px">
+      <div style="font-size:60px;font-weight:200" id="clockappTime">--:--:--</div>
+      <div style="opacity:.7;margin-top:8px" id="clockappDate"></div>
+    </div>
+  </div>
+
+  <!-- Weather -->
+  <div class="appwin" id="app-weather">
+    <div class="apptitle"><button class="back" onclick="closeApp()">←</button>Weather</div>
+    <div class="appbody pad" style="text-align:center;padding-top:40px">
+      <div style="font-size:72px">☀️</div>
+      <div style="font-size:52px;font-weight:200">28°C</div>
+      <div style="opacity:.8;margin:6px 0 24px">Sunny · Bhubaneswar, Odisha</div>
+      <div style="display:flex;justify-content:space-around">
+        <div>Mon<br><b>30°</b></div><div>Tue<br><b>29°</b></div><div>Wed<br><b>31°</b></div><div>Thu<br><b>27°</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Browser with REAL Google search -->
+  <div class="appwin browser" id="app-browser">
+    <div class="apptitle"><button class="back" onclick="closeApp()">←</button>Browser</div>
+    <div class="tabstrip"><div id="tabList"></div><button class="newtab" onclick="newTab()" title="Naya tab">+</button></div>
+    <div class="addrbar">
+      <input id="urlbar" placeholder="Search Google or type URL…" onkeydown="if(event.key==='Enter')goSearch()">
+      <button class="go" onclick="goSearch()">Go</button>
+    </div>
+    <div class="appbody" id="browserHome" style="display:flex;flex-direction:column">
+      <div class="home" style="flex:1;overflow-y:auto">
+        <h2 style="color:var(--accent)">WinBrowser</h2>
+        <p style="margin:4px 0 12px;color:#bbb">Google search neeche wale box mein likho, ya upar address bar se Go dabao.</p>
+        <div id="engineRow" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>
+        <div id="wikiResults" style="color:#eee"></div>
+        <div id="cseStatus" style="font-size:12px;margin:6px 0;color:#ffd24d">⏳ Google search load ho raha hai…</div>
+        <div style="background:#fff;border-radius:6px;padding:6px;margin-top:8px;min-height:60px"><div class="gcse-search"></div></div>
+      </div>
+    </div>
+    <div id="viewer">
+      <div class="vbar">
+        <button onclick="closeViewer()">← Back</button>
+        <span class="vurl" id="vurl"></span>
+        <button onclick="openExternal()" title="Open in phone browser">↗</button>
+      </div>
+      <div class="vhint">Page blank dikhe to site andar open hone se block kar rahi hai. ↗ dabao.</div>
+      <div id="frames"></div>
+    </div>
+  </div>
+
+  <!-- Calculator -->
+  <div class="appwin" id="app-calc">
+    <div class="apptitle"><button class="back" onclick="closeApp()">←</button>Calculator</div>
+    <div class="appbody calc" style="padding:0">
+      <div class="disp" id="disp">0</div>
+      <div class="keys" id="keys"></div>
+    </div>
+  </div>
+
+  <!-- Notes -->
+  <div class="appwin" id="app-notes">
+    <div class="apptitle"><button class="back" onclick="closeApp()">←</button>Notes</div>
+    <div class="appbody pad">
+      <textarea id="noteArea" placeholder="Write something… (auto-saved)"></textarea>
+    </div>
+  </div>
+
+  <!-- Photos -->
+  <div class="appwin" id="app-photos">
+    <div class="apptitle"><button class="back" onclick="closeApp()">←</button>Photos</div>
+    <div class="appbody pad"><div class="photos" id="photoGrid"></div></div>
+  </div>
+
+  <!-- Files -->
+  <div class="appwin" id="app-files">
+    <div class="apptitle"><button class="back" onclick="closeApp()">←</button>Files<span id="fpath" style="font-weight:400;font-size:12px;margin-left:8px;opacity:.85"></span></div>
+    <div class="appbody" style="display:flex;flex-direction:column">
+      <div style="display:flex;gap:6px;padding:8px;background:#171717;flex-shrink:0">
+        <button class="barbtn" style="width:auto;padding:0 12px;font-size:13px;font-weight:600" onclick="fUp()">⬆ Upar</button>
+        <button class="barbtn" style="width:auto;padding:0 12px;font-size:13px;font-weight:600" onclick="fNewFolder()">🗀 Folder</button>
+        <button class="barbtn" style="width:auto;padding:0 12px;font-size:13px;font-weight:600" onclick="fNewFile()">📄 File</button>
+      </div>
+      <div class="appbody pad" id="fList" style="flex:1;overflow-y:auto"></div>
+      <div id="fEditor" style="display:none;flex:1;flex-direction:column;min-height:0">
+        <div style="display:flex;gap:6px;padding:8px;background:#171717;flex-wrap:wrap;flex-shrink:0">
+          <button class="getbtn" onclick="fSave()">💾 Save</button>
+          <button class="getbtn" style="background:#a12" onclick="fDelete()">🗑 Delete</button>
+          <button class="getbtn" style="background:#444" onclick="fRename()">✏ Rename</button>
+          <button class="getbtn" style="background:#444" onclick="fCloseEditor()">✕ Band</button>
+        </div>
+        <textarea id="fText" placeholder="File ka content yahan likho…"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Store -->
+  <div class="appwin" id="app-store">
+    <div class="apptitle"><button class="back" onclick="closeApp()">←</button>Store</div>
+    <div class="appbody pad" id="storeList"></div>
+  </div>
+
+  <!-- Settings -->
+  <div class="appwin" id="app-settings">
+    <div class="apptitle"><button class="back" onclick="closeApp()">←</button>Settings</div>
+    <div class="appbody pad">
+      <p style="margin-bottom:8px;font-weight:600">Mouse cursor</p>
+      <div class="switch"><span>Show mouse cursor</span><button id="mouseSwitch" onclick="toggleMouse()">ON</button></div>
+      <p style="margin-bottom:8px;font-weight:600">Personalization · Accent color</p>
+      <div class="accents" id="accents2" style="padding:0 0 16px"></div>
+      <p style="margin-bottom:8px;font-weight:600">Device</p>
+      <div class="row" onclick="openApp('emulator')"><span><b>Performance</b><br><small>Screen size, notch, columns, wallpaper</small></span><span>›</span></div>
+      <p style="margin-bottom:8px;font-weight:600">Home screen</p>
+      <div class="row" onclick="closeApp();setArrange(true)"><span>Apps ki jagah badlo</span><span>›</span></div>
+      <div class="row" onclick="resetOrder()" style="margin-bottom:16px"><span>Apps ka order reset karo</span><span>↺</span></div>
+      <p style="margin-bottom:8px;font-weight:600">About</p>
+      <p style="opacity:.8">WinMobile Emulator Edition v2.0<br>Build: browser-simulator<br>Browser: Google CSE (cx=d65a5c33c0ea64401)<br>Storage: localStorage<br>© 2026 — made with 💙</p>
+    </div>
+  </div>
+
+  <!-- Emulator / device customizer -->
+  <div class="appwin" id="app-emulator">
+    <div class="apptitle"><button class="back" onclick="openApp('settings')">←</button>Performance</div>
+    <div class="appbody pad emu">
+      <div class="info" id="devInfo"></div>
+
+      <label>Device preset</label>
+      <select id="emuPreset" onchange="applyPreset(this.value)"></select>
+      <button class="emubtn" onclick="useMyPhone()">📱 Use my phone</button>
+
+      <div class="switch" style="margin-top:12px"><span>Fullscreen (poori phone screen)</span><button id="sw-full" onclick="setProf('full',!prof.full)">ON</button></div>
+
+      <label>Screen size (px) — frame mode mein</label>
+      <div class="two">
+        <input type="number" id="emuW" placeholder="Width" onchange="setProf('w',+this.value)">
+        <input type="number" id="emuH" placeholder="Height" onchange="setProf('h',+this.value)">
+      </div>
+      <button class="emubtn gray" onclick="rotateDevice()">⟳ Rotate</button>
+
+      <label>Corner radius: <span id="v-radius"></span></label>
+      <input type="range" id="emuRadius" min="0" max="60" oninput="setProf('radius',+this.value)">
+      <label>Bezel (frame): <span id="v-bezel"></span></label>
+      <input type="range" id="emuBezel" min="0" max="24" oninput="setProf('bezel',+this.value)">
+
+      <label>Notch / camera</label>
+      <select id="emuNotch" onchange="setProf('notch',this.value)">
+        <option value="none">None</option><option value="punch">Punch hole</option><option value="notch">Notch</option><option value="island">Island</option>
+      </select>
+
+      <div class="switch" style="margin-top:12px"><span>Status bar</span><button id="sw-status" onclick="setProf('status',!prof.status)">ON</button></div>
+      <div class="switch"><span>Navigation bar (◁ ○ □)</span><button id="sw-nav" onclick="setProf('nav',!prof.nav)">OFF</button></div>
+
+      <label>Tile columns</label>
+      <select id="emuCols" onchange="setProf('cols',+this.value)">
+        <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+      </select>
+
+      <label>Tile / UI size: <span id="v-ui"></span>%</label>
+      <input type="range" id="emuUi" min="70" max="140" oninput="setProf('ui',+this.value)">
+
+      <label>Wallpaper</label>
+      <div class="swatches" id="wallRow"></div>
+
+      <label>Accent color</label>
+      <input type="color" id="emuAccent" oninput="setAccent(this.value)">
+
+      <button class="emubtn gray" style="margin-top:18px" onclick="resetDevice()">Reset device</button>
+      <p style="opacity:.6;margin-top:10px;font-size:11px">Is app mein mouse cursor band rehta hai, seedha touch karo.</p>
+    </div>
+  </div>
+
+  <!-- Recent apps -->
+  <div class="appwin" id="app-recents">
+    <div class="apptitle"><button class="back" onclick="closeApp()">←</button>Khule hue apps</div>
+    <div class="appbody pad" id="recentList"></div>
+  </div>
+
+  <!-- Mouse cursor layers -->
+  <div id="touchpad"></div>
+  <svg id="cursor" viewBox="0 0 22 28" xmlns="http://www.w3.org/2000/svg"><path d="M2 2 L2 22 L7.5 17.2 L11.2 25.5 L14.6 24 L11 15.8 L18.5 15.8 Z" fill="#fff" stroke="#000" stroke-width="1.6" stroke-linejoin="round"/></svg>
+
+  <div class="notch" id="notch"></div>
+  <div class="navbar" id="navbar"><button onclick="navBack()">◁</button><button onclick="navHome()">○</button><button onclick="navRecent()">□</button></div>
+  <div class="toast" id="toast"></div>
+</div></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  function tick() {
+    const d = new Date(), p = n => String(n).padStart(2,'0');
+    const t = p(d.getHours()) + ':' + p(d.getMinutes());
+    $('clock').textContent = t;
+    $('bigclock').textContent = t;
+    $('bigdate').textContent = d.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'});
+    $('clockappTime').textContent = t + ':' + p(d.getSeconds());
+    $('clockappDate').textContent = d.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  }
+  tick(); setInterval(tick, 1000);
+  let batt = 100;
+  setInterval(() => { batt = Math.max(5, batt - (Math.random()<.3?1:0)); $('batt').textContent = '🔋 ' + batt + '%'; }, 5000);
+  setInterval(() => { $('wtemp').textContent = (26 + Math.floor(Math.random()*6)) + '°'; }, 7000);
+
+  let cur = null;
+  const APP_NAMES = { clockapp: 'Clock', weather: 'Weather', browser: 'Browser', calc: 'Calculator', notes: 'Notes', photos: 'Photos', files: 'Files', store: 'Store', settings: 'Settings' };
+  let recents = [];
+  function openApp(id) {
+    if (cur) $(cur).classList.remove('open');
+    cur = 'app-' + id; $(cur).classList.add('open');
+    if (APP_NAMES[id]) recents = [id, ...recents.filter(x => x !== id)];
+    if (typeof applyMouse === 'function') applyMouse();
+  }
+  function closeApp() { if (cur) $(cur).classList.remove('open'); cur = null; if (typeof applyMouse === 'function') applyMouse(); }
+  function goStart() {
+    if (arranging) setArrange(false);
+    if (cur === 'app-browser' && viewerOpen) closeViewer();
+    if (cur === 'app-emulator') openApp('settings'); // emulator se seedha mat band karo, settings par wapas
+    closeApp();
+    $('tiles').scrollTop = 0;
+  }
+
+  // Browser: real Google search via your CSE
+  function goSearch() {
+    const q = $('urlbar').value.trim();
+    if (!q) return;
+    current().q = q; renderTabs();
+    if (q.includes('.') && !q.includes(' ')) {
+      openInApp('https://' + q.replace(/^https?:\/\//,''));
+    } else {
+      renderEngines(q);
+      // Google CSE is optional: if it loaded, use it too
+      try {
+        const input = $('browserHome').querySelector('input.gsc-input');
+        if (input) {
+          input.value = q;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          const btn = $('browserHome').querySelector('button.gsc-search-button, .gsc-search-button button');
+          if (btn) btn.click();
+          else input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true }));
+          toast('Searching Google for "' + q + '" 🔍');
+        } else {
+          // Google CSE did not load: use the built-in fallback
+          wikiSearch(q);
+          toast('Google search load nahi hua, fallback use ho raha hai ⚠️');
+        }
+      } catch (e) { wikiSearch(q); }
+    }
+  }
+
+  // In-app viewer with tabs: every tab keeps its own page
+  let viewerOpen = false, tabs = [], activeTab = null, tabSeq = 0;
+  const current = () => tabs.find(t => t.id === activeTab);
+
+  function newTab() {
+    const t = { id: ++tabSeq, url: '', q: '', frame: null, results: [] };
+    tabs.push(t);
+    showTab(t.id);
+  }
+  function showTab(id) {
+    const old = current();
+    if (old) { old.q = $('urlbar').value; old.results = [...$('wikiResults').childNodes]; }
+    activeTab = id;
+    const t = current();
+    $('urlbar').value = t.q;
+    $('wikiResults').replaceChildren(...t.results);
+    renderEngines(t.q);
+    refreshViewer();
+  }
+  function closeTab(id) {
+    const i = tabs.findIndex(t => t.id === id);
+    if (i < 0) return;
+    if (tabs[i].frame) tabs[i].frame.remove();
+    tabs.splice(i, 1);
+    if (id !== activeTab) { refreshViewer(); return; }
+    activeTab = null;
+    $('urlbar').value = ''; $('wikiResults').replaceChildren();
+    if (tabs.length) showTab(tabs[Math.min(i, tabs.length - 1)].id); else newTab();
+  }
+  function tabTitle(t) {
+    if (t.url) { try { return new URL(t.url).hostname.replace(/^www\./, ''); } catch (e) { return t.url; } }
+    return t.q || 'Naya tab';
+  }
+  function renderTabs() {
+    const list = $('tabList'); list.innerHTML = '';
+    tabs.forEach(t => {
+      const el = document.createElement('div');
+      el.className = 'tab' + (t.id === activeTab ? ' sel' : '');
+      const name = document.createElement('span'); name.textContent = tabTitle(t);
+      const x = document.createElement('button'); x.textContent = '×'; x.title = 'Tab band karo';
+      x.onclick = ev => { ev.stopPropagation(); closeTab(t.id); };
+      el.onclick = () => showTab(t.id);
+      el.append(name, x); list.appendChild(el);
+    });
+  }
+  function refreshViewer() {
+    const t = current();
+    viewerOpen = !!(t && t.url);
+    tabs.forEach(x => { if (x.frame) x.frame.style.display = x.id === activeTab ? '' : 'none'; });
+    $('vurl').textContent = viewerOpen ? t.url : '';
+    $('viewer').classList.toggle('show', viewerOpen);
+    renderTabs();
+    if (typeof applyMouse === 'function') applyMouse();
+  }
+  function openInApp(url) {
+    const t = current();
+    if (!t.frame) {
+      t.frame = document.createElement('iframe');
+      t.frame.referrerPolicy = 'no-referrer';
+      t.frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+      $('frames').appendChild(t.frame);
+    }
+    t.url = url; t.frame.src = url;
+    refreshViewer();
+    toast('Opening inside app…');
+  }
+  function closeViewer() {
+    const t = current();
+    if (t.frame) { t.frame.remove(); t.frame = null; }
+    t.url = '';
+    refreshViewer();
+  }
+  function openExternal() { const t = current(); if (t && t.url) window.open(t.url, '_blank'); }
+
+  // Engine buttons: open the full search inside the app
+  const engines = [
+    ['Google',     'https://www.google.com/search?q='],
+    ['DuckDuckGo', 'https://duckduckgo.com/?q='],
+    ['Bing',       'https://www.bing.com/search?q='],
+    ['YouTube',    'https://www.youtube.com/results?search_query='],
+    ['Images',     'https://www.google.com/search?tbm=isch&q=']
+  ];
+  function renderEngines(q) {
+    const row = $('engineRow'); row.innerHTML = '';
+    engines.forEach(([name, base]) => {
+      const a = document.createElement('a');
+      a.textContent = name; a.href = base + encodeURIComponent(q);
+      a.onclick = ev => { ev.preventDefault(); openInApp(a.href); };
+      a.style.cssText = 'background:var(--accent);color:#fff;padding:7px 12px;border-radius:4px;text-decoration:none;font-weight:600;font-size:12px';
+      row.appendChild(a);
+    });
+  }
+
+  // Built-in results (Wikipedia, works without any API key)
+  async function wikiSearch(q) {
+    // each search writes into its own box, so switching tabs does not mix results
+    const box = document.createElement('div');
+    $('wikiResults').replaceChildren(box);
+    box.textContent = 'Searching…';
+    try {
+      const r = await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=8&format=json&origin=*&srsearch=' + encodeURIComponent(q));
+      const data = await r.json();
+      const items = (data.query && data.query.search) || [];
+      box.innerHTML = '';
+      if (!items.length) { box.textContent = 'Wikipedia par kuch nahi mila. Upar ke engine buttons try karo.'; return; }
+      items.forEach(it => {
+        const a = document.createElement('a');
+        a.href = 'https://en.m.wikipedia.org/wiki/' + encodeURIComponent(it.title.replace(/ /g, '_'));
+        a.onclick = ev => { ev.preventDefault(); openInApp(a.href); };
+        a.style.cssText = 'display:block;background:#262626;border-radius:6px;padding:10px;margin-bottom:8px;text-decoration:none;color:#eee';
+        const h = document.createElement('div'); h.textContent = it.title; h.style.cssText = 'color:#6cb6ff;font-weight:600;margin-bottom:4px';
+        const s = document.createElement('div'); s.textContent = it.snippet.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&'); s.style.cssText = 'font-size:12px;opacity:.8';
+        a.appendChild(h); a.appendChild(s); box.appendChild(a);
+      });
+    } catch (e) {
+      box.textContent = 'Search nahi ho paya. Internet check karo ya upar ke engine buttons use karo.';
+    }
+  }
+
+  // Calculator
+  let expr = '';
+  const layout = ['C','(',')','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','⌫','='];
+  $('keys').innerHTML = layout.map(k => `<button class="${'÷×−+'.includes(k)?'op':(k==='='?'eq':'')}" onclick="key('${k}')">${k}</button>`).join('');
+  function key(k) {
+    if (k === 'C') expr = '';
+    else if (k === '⌫') expr = expr.slice(0, -1);
+    else if (k === '=') {
+      try { expr = String(Function('return ' + expr.replace(/÷/g,'/').replace(/×/g,'*').replace(/−/g,'-'))()); }
+      catch { expr = ''; $('disp').textContent = 'Error'; return; }
+    } else expr += k;
+    $('disp').textContent = expr || '0';
+  }
+
+  // Notes
+  $('noteArea').value = localStorage.getItem('winnote') || '';
+  $('noteArea').addEventListener('input', e => localStorage.setItem('winnote', e.target.value));
+
+  // Photos
+  const cols = ['#e81123','#107c10','#0078d7','#744da9','#ca5010','#038387','#8e562e','#40587c','#000'];
+  $('photoGrid').innerHTML = cols.map((c,i) => `<div style="background:linear-gradient(135deg,${c},#333)" onclick="toast('Photo ${i+1} opened 📷')"></div>`).join('');
+
+  // Store
+  const apps = [['WinMaps','Navigation'],['WinTunes','Music player'],['TileForge','Tile customizer'],['NoteX','Advanced notes']];
+  $('storeList').innerHTML = apps.map(a => `<div class="storeitem"><span><b>${a[0]}</b><br><small style="opacity:.7">${a[1]}</small></span><button class="getbtn" onclick="toast('${a[0]} installed ✓')">Get</button></div>`).join('');
+
+  // Accents
+  const accents = ['#0078D7','#107C10','#744DA9','#E81123','#CA5010','#038387'];
+  function renderAccents(el) {
+    el.innerHTML = accents.map(c => `<div class="dot ${c===getAccent()?'sel':''}" style="background:${c}" onclick="setAccent('${c}')"></div>`).join('');
+  }
+  function getAccent() { return localStorage.getItem('accent') || '#0078D7'; }
+  function setAccent(c) {
+    localStorage.setItem('accent', c);
+    document.documentElement.style.setProperty('--accent', c);
+    renderAccents($('accents')); renderAccents($('accents2'));
+    toast('Accent color updated 🎨');
+  }
+  document.documentElement.style.setProperty('--accent', getAccent());
+  renderAccents($('accents')); renderAccents($('accents2'));
+
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.style.opacity = 1;
+    clearTimeout(t._h); t._h = setTimeout(() => t.style.opacity = 0, 1600);
+  }
+
+  /* ===================== MOUSE CURSOR =====================
+     Phone (touch): touchpad style
+       • 1 finger drag  = cursor move
+       • quick tap      = click at cursor
+       • 2 finger drag  = scroll
+     PC (real mouse): cursor follows your real mouse
+  ========================================================== */
+  const screenEl = $('screen'), pad = $('touchpad'), cursorEl = $('cursor');
+  const finePointer = window.matchMedia('(pointer:fine)').matches;
+  let mouseOn = (localStorage.getItem('mouse') !== '0');
+  let typing = false;     // true while a text field is focused (touchpad hidden so keyboard works)
+  let cx = 150, cy = 300; // cursor position inside .screen
+  const SPEED = 1.4;
+
+  function setCursor(x, y) {
+    const w = screenEl.clientWidth, h = screenEl.clientHeight;
+    cx = Math.max(0, Math.min(w - 2, x));
+    cy = Math.max(0, Math.min(h - 2, y));
+    cursorEl.style.transform = `translate(${cx}px,${cy}px)`;
+  }
+
+  function applyMouse() {
+    const inPage = viewerOpen && cur === 'app-browser';
+    cursorEl.style.display = (mouseOn && !inPage && cur !== 'app-emulator') ? 'block' : 'none';
+    pad.style.display = (mouseOn && !finePointer && !typing && !inPage && cur !== 'app-emulator') ? 'block' : 'none';
+    screenEl.classList.toggle('nocursor', mouseOn && finePointer);
+    $('mouseBtn').classList.toggle('on', mouseOn);
+    const sw = $('mouseSwitch'); sw.textContent = mouseOn ? 'ON' : 'OFF'; sw.classList.toggle('on', mouseOn);
+  }
+  function toggleMouse() {
+    mouseOn = !mouseOn;
+    typing = false;
+    localStorage.setItem('mouse', mouseOn ? '1' : '0');
+    applyMouse();
+    toast(mouseOn ? (finePointer ? 'Mouse cursor ON 🖱' : 'Mouse ON — drag = move, tap = click, 2 fingers = scroll') : 'Mouse cursor OFF');
+  }
+
+  function ripple() {
+    const r = document.createElement('div');
+    r.className = 'ripple'; r.style.left = cx + 'px'; r.style.top = cy + 'px';
+    screenEl.appendChild(r); setTimeout(() => r.remove(), 450);
+  }
+
+  function elementAtPoint(x, y) {
+    const rect = screenEl.getBoundingClientRect();
+    const prev = pad.style.display;
+    pad.style.display = 'none'; cursorEl.style.display = 'none';
+    const el = document.elementFromPoint(rect.left + x, rect.top + y);
+    cursorEl.style.display = 'block'; pad.style.display = prev;
+    return el;
+  }
+  const elementAtCursor = () => elementAtPoint(cx, cy);
+
+  function clickElement(el) {
+    if (!el) return;
+    const t = el.closest('input,textarea,[contenteditable]');
+    if (t) {
+      // Typing mode: touchpad hides so you can tap the field directly and the keyboard opens
+      typing = true; applyMouse();
+      t.focus();
+      toast('⌨ Ab field par seedha tap karke type karo');
+      return;
+    }
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  }
+
+  function clickAtCursor() { ripple(); clickElement(elementAtCursor()); }
+
+  function tapAt(x, y) {
+    setCursor(x, y);   // cursor bhi tap ki jagah aa jaye
+    ripple();
+    clickElement(elementAtPoint(x, y));
+  }
+
+  // When the text field loses focus, bring the touchpad back
+  document.addEventListener('focusout', () => {
+    setTimeout(() => {
+      const a = document.activeElement;
+      const stillEditing = a && a.matches && a.matches('input,textarea,[contenteditable]');
+      if (typing && !stillEditing) { typing = false; applyMouse(); }
+    }, 200);
+  });
+
+  function scrollableParent(el) {
+    while (el && el !== document.body) {
+      const s = getComputedStyle(el);
+      if (/(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight) return el;
+      el = el.parentElement;
+    }
+    return null;
+  }
+
+  // Touchpad gestures
+  let g = { x: 0, y: 0, t: 0, moved: 0, maxN: 0 };
+  const avg = e => {
+    let x = 0, y = 0; const n = e.touches.length;
+    for (const t of e.touches) { x += t.clientX; y += t.clientY; }
+    return { x: x / n, y: y / n };
+  };
+  pad.addEventListener('touchstart', e => {
+    e.preventDefault();
+    const a = avg(e);
+    if (e.touches.length === 1) { g.t = Date.now(); g.moved = 0; g.maxN = 1; }
+    g.maxN = Math.max(g.maxN, e.touches.length);
+    g.x = a.x; g.y = a.y;
+  }, { passive: false });
+  pad.addEventListener('touchmove', e => {
+    e.preventDefault();
+    const a = avg(e), dx = a.x - g.x, dy = a.y - g.y;
+    g.moved += Math.abs(dx) + Math.abs(dy);
+    g.maxN = Math.max(g.maxN, e.touches.length);
+    if (e.touches.length === 1) setCursor(cx + dx * SPEED, cy + dy * SPEED);
+    else {
+      const sc = scrollableParent(elementAtCursor());
+      if (sc) sc.scrollTop -= dy * 1.5;
+    }
+    g.x = a.x; g.y = a.y;
+  }, { passive: false });
+  pad.addEventListener('touchend', e => {
+    e.preventDefault();
+    if (e.touches.length === 0 && g.maxN === 1 && g.moved < 10 && Date.now() - g.t < 350) {
+      const t = e.changedTouches[0], r = screenEl.getBoundingClientRect();
+      tapAt(t.clientX - r.left, t.clientY - r.top);
+    }
+  }, { passive: false });
+
+  // Real mouse (PC)
+  screenEl.addEventListener('mousemove', e => {
+    if (!mouseOn || !finePointer) return;
+    const r = screenEl.getBoundingClientRect();
+    setCursor(e.clientX - r.left, e.clientY - r.top);
+  });
+
+  setCursor(screenEl.clientWidth / 2, screenEl.clientHeight / 2);
+  applyMouse();
+
+  /* ===================== EMULATOR / DEVICE =====================
+     Customize the phone: preset, size, radius, bezel, notch,
+     status bar, nav bar, tile columns, UI size, wallpaper, accent.
+  ============================================================== */
+  const PRESETS = {
+    'Pixel 7':        { w: 412, h: 915,  radius: 36, bezel: 8,  notch: 'punch' },
+    'Galaxy S23':     { w: 360, h: 780,  radius: 34, bezel: 8,  notch: 'punch' },
+    'iPhone 14':      { w: 390, h: 844,  radius: 47, bezel: 10, notch: 'island' },
+    'Small phone':    { w: 360, h: 640,  radius: 22, bezel: 10, notch: 'none' },
+    'Tablet':         { w: 768, h: 1024, radius: 22, bezel: 14, notch: 'none' },
+    'Classic WinMobile': { w: 380, h: 720, radius: 28, bezel: 10, notch: 'none' }
+  };
+  const WALLS = ['#0C0C0C','#10243E','#1B1B3A','#2D1B1B','#0F2D1F','linear-gradient(160deg,#0078D7,#1b1b3a)','linear-gradient(160deg,#E81123,#2a0a10)','linear-gradient(160deg,#107C10,#06210a)'];
+  const DEFAULT_PROF = { name: 'Classic WinMobile', w: 380, h: 720, radius: 28, bezel: 10, notch: 'none', full: null, status: true, nav: false, cols: 3, ui: 100, wall: '#0C0C0C' };
+
+  let prof = Object.assign({}, DEFAULT_PROF);
+  try { Object.assign(prof, JSON.parse(localStorage.getItem('winprofile') || '{}')); } catch (e) {}
+  if (prof.full === null) { prof.full = window.innerWidth < 600; if (prof.full) prof.name = 'My phone'; }
+
+  function applyProfile() {
+    const root = document.documentElement.style, ph = document.querySelector('.phone');
+    prof.w = Math.max(200, Math.min(1600, prof.w || 380));
+    prof.h = Math.max(300, Math.min(2400, prof.h || 720));
+    root.setProperty('--pw', prof.w + 'px');
+    root.setProperty('--ph', prof.h + 'px');
+    root.setProperty('--pr', prof.radius + 'px');
+    root.setProperty('--pb', prof.bezel + 'px');
+    root.setProperty('--sbh', prof.status ? '28px' : '0px');
+    root.setProperty('--nbh', prof.nav ? '46px' : '0px');
+    root.setProperty('--cols', prof.cols);
+    root.setProperty('--ui', prof.ui / 100);
+    root.setProperty('--bp', prof.full ? '0px' : '12px');
+    root.setProperty('--wall', prof.wall);
+    ph.classList.toggle('full', !!prof.full);
+    $('statusbar').classList.toggle('hidden', !prof.status);
+    $('navbar').classList.toggle('show', !!prof.nav);
+    $('tiles').classList.toggle('c1', prof.cols < 2);
+    $('notch').className = 'notch ' + (prof.notch === 'none' ? '' : prof.notch);
+    try { localStorage.setItem('winprofile', JSON.stringify(prof)); } catch (e) {}
+    syncEmuForm();
+    if (typeof setCursor === 'function') setCursor(cx, cy);
+  }
+
+  function setProf(k, v) {
+    prof[k] = v;
+    if (['w', 'h', 'radius', 'bezel', 'notch'].includes(k)) prof.name = 'Custom';
+    applyProfile();
+  }
+  function applyPreset(name) {
+    if (!PRESETS[name]) return;
+    Object.assign(prof, PRESETS[name], { name: name, full: false });
+    applyProfile();
+    toast(name + ' set ✓');
+  }
+  function useMyPhone() {
+    Object.assign(prof, { name: 'My phone', full: true, w: window.innerWidth, h: window.innerHeight, radius: 0, bezel: 0 });
+    applyProfile();
+    toast('Ab ye tumhare phone ki poori screen par chal raha hai 📱');
+  }
+  function rotateDevice() {
+    if (prof.full) { toast('Fullscreen mein phone ko khud ghumao 🔄'); return; }
+    const t = prof.w; prof.w = prof.h; prof.h = t; prof.name = 'Custom';
+    applyProfile();
+  }
+  function resetDevice() {
+    const full = window.innerWidth < 600;
+    prof = Object.assign({}, DEFAULT_PROF, { full: full, name: full ? 'My phone' : 'Classic WinMobile' });
+    applyProfile();
+    toast('Device reset ✓');
+  }
+  function swLabel(id, on) { const b = $(id); b.textContent = on ? 'ON' : 'OFF'; b.classList.toggle('on', !!on); }
+  function syncEmuForm() {
+    const names = Object.keys(PRESETS).concat(['My phone', 'Custom']);
+    const sel = $('emuPreset');
+    if (!sel.options.length) sel.innerHTML = names.map(n => `<option value="${n}">${n}</option>`).join('');
+    sel.value = names.includes(prof.name) ? prof.name : 'Custom';
+    $('emuW').value = prof.w; $('emuH').value = prof.h;
+    $('emuRadius').value = prof.radius; $('v-radius').textContent = prof.radius + 'px';
+    $('emuBezel').value = prof.bezel; $('v-bezel').textContent = prof.bezel + 'px';
+    $('emuNotch').value = prof.notch; $('emuCols').value = prof.cols;
+    $('emuUi').value = prof.ui; $('v-ui').textContent = prof.ui;
+    swLabel('sw-full', prof.full); swLabel('sw-status', prof.status); swLabel('sw-nav', prof.nav);
+    $('wallRow').innerHTML = WALLS.map(w => `<div class="sw ${w === prof.wall ? 'sel' : ''}" style="background:${w}" onclick="setProf('wall','${w}')"></div>`).join('');
+    $('emuAccent').value = getAccent();
+    $('devInfo').textContent = 'Device: ' + prof.name + ' · Screen ' + screen.width + '×' + screen.height + ' · Window ' + window.innerWidth + '×' + window.innerHeight + ' · ' + window.devicePixelRatio + 'x';
+  }
+
+  function navBack() {
+    if (arranging) setArrange(false);
+    else if (cur === 'app-files' && fEditing) fCloseEditor();
+    else if (cur === 'app-files' && fCwd.length) fUp();
+    else if (cur === 'app-browser' && viewerOpen) closeViewer();
+    else if (cur === 'app-emulator') openApp('settings');
+    else if (cur) closeApp();
+    else toast('Home');
+  }
+  function navHome() { setArrange(false); closeApp(); $('tiles').scrollTop = 0; }
+  function navRecent() { openRecents(); }
+
+  /* ===================== FILE MANAGER =====================
+     Simple file system in localStorage.
+     Folders + .txt files. Tap folder = kholo, tap file = edit.
+  ========================================================== */
+  function defaultFs() {
+    return { folders: {
+      Documents: { folders: {}, files: { 'Welcome.txt': { content: 'WinMobile File Manager mein swagat hai!\n\n🗀 Folder kholo: tap karo\n📄 .txt file edit: file par tap\n⬆ Upar: ek folder peeche\n\nSab kuch localStorage mein save hota hai.' } } },
+      Downloads: { folders: {}, files: { 'Readme.txt': { content: 'Downloads folder yahan hai. Browser downloads (future update 😄).' } } },
+      Pictures: { folders: {}, files: {} },
+      Music: { folders: {}, files: {} },
+      Videos: { folders: {}, files: {} }
+    }, files: {} };
+  }
+  let fsData;
+  try { fsData = JSON.parse(localStorage.getItem('winfs')); } catch (e) {}
+  if (!fsData || !fsData.folders) fsData = defaultFs();
+  function fsSave() { try { localStorage.setItem('winfs', JSON.stringify(fsData)); } catch (e) {} }
+
+  let fCwd = [];        // path segments e.g. ['Documents','Notes']
+  let fEditing = null;  // currently open file name
+  function fNode() { let n = fsData; for (const p of fCwd) n = n.folders[p]; return n; }
+
+  function fRender() {
+    const node = fNode();
+    $('fpath').textContent = '/' + fCwd.join('/');
+    const list = $('fList');
+    const entries = [
+      ...Object.keys(node.folders).map(n => ({ name: n, type: 'folder' })),
+      ...Object.keys(node.files).map(n => ({ name: n, type: 'file' }))
+    ].sort((a, b) => a.name.localeCompare(b.name));
+    list.innerHTML = entries.length ? '' : '<p style="opacity:.6;text-align:center;margin-top:30px">📂 Folder khali hai</p>';
+    entries.forEach(en => {
+      const row = document.createElement('div'); row.className = 'row';
+      const sub = en.type === 'folder'
+        ? '<small style="opacity:.7">Folder · tap = kholo</small>'
+        : '<small style="opacity:.7">' + node.files[en.name].content.length + ' chars · tap = edit</small>';
+      row.innerHTML = '<span><b>' + (en.type === 'folder' ? '🗀 ' : '📄 ') + en.name + '</b><br>' + sub + '</span><button title="Delete">×</button>';
+      row.onclick = e => {
+        if (e.target.tagName === 'BUTTON') { fDeleteItem(en.name, en.type); return; }
+        en.type === 'folder' ? fEnter(en.name) : fOpen(en.name);
+      };
+      list.appendChild(row);
+    });
+  }
+  function fEnter(name) { fCwd.push(name); fCloseEditor(); fRender(); }
+  function fUp() {
+    if (fEditing) { fCloseEditor(); return; }
+    if (fCwd.length) { fCwd.pop(); fRender(); } else toast('Ye root folder hai 📂');
+  }
+  function fNewFolder() {
+    const name = prompt('Naye folder ka naam:', 'Naya Folder');
+    if (!name || !name.trim()) return;
+    const n = name.trim(), node = fNode();
+    if (node.folders[n] || node.files[n]) { toast('Is naam se pehle se kuch hai ⚠️'); return; }
+    node.folders[n] = { folders: {}, files: {} };
+    fsSave(); fRender(); toast('Folder ban gaya ✓');
+  }
+  function fNewFile() {
+    const name = prompt('Nayi file ka naam (.txt):', 'note.txt');
+    if (!name || !name.trim()) return;
+    const n = name.trim(), node = fNode();
+    if (node.folders[n] || node.files[n]) { toast('Is naam se pehle se kuch hai ⚠️'); return; }
+    node.files[n] = { content: '' };
+    fsSave(); fRender(); fOpen(n);
+  }
+  function fOpen(name) {
+    fEditing = name;
+    $('fText').value = fNode().files[name].content;
+    $('fList').style.display = 'none';
+    $('fEditor').style.display = 'flex';
+  }
+  function fCloseEditor() {
+    fEditing = null;
+    $('fEditor').style.display = 'none';
+    $('fList').style.display = '';
+  }
+  function fSave() {
+    if (!fEditing) return;
+    fNode().files[fEditing].content = $('fText').value;
+    fsSave(); fRender(); toast('💾 "' + fEditing + '" saved');
+  }
+  function fRename() {
+    if (!fEditing) return;
+    const name = prompt('File ka naya naam:', fEditing);
+    if (!name || !name.trim() || name.trim() === fEditing) return;
+    const n = name.trim(), node = fNode();
+    if (node.files[n] || node.folders[n]) { toast('Is naam se pehle se kuch hai ⚠️'); return; }
+    node.files[n] = node.files[fEditing];
+    delete node.files[fEditing];
+    fEditing = n; fsSave(); fRender(); toast('Rename ho gaya ✓');
+  }
+  function fDeleteItem(name, type) {
+    if (!confirm('"' + name + '" delete kar do?')) return;
+    const node = fNode();
+    if (type === 'folder') delete node.folders[name];
+    else { if (fEditing === name) fCloseEditor(); delete node.files[name]; }
+    fsSave(); fRender(); toast('Delete ho gaya 🗑');
+  }
+  function fDelete() {
+    if (!fEditing) return;
+    if (!confirm('"' + fEditing + '" file delete kar do?')) return;
+    delete fNode().files[fEditing];
+    fsSave(); fCloseEditor(); fRender(); toast('File delete ho gayi 🗑');
+  }
+  fRender();
+
+  /* ===================== RECENT APPS ===================== */
+  function openRecents() { setArrange(false); renderRecents(); openApp('recents'); }
+  function dropApp(id) {
+    recents = recents.filter(x => x !== id);
+    if (id === 'browser') { tabs.forEach(t => t.frame && t.frame.remove()); tabs = []; activeTab = null; $('urlbar').value = ''; $('wikiResults').replaceChildren(); newTab(); }
+  }
+  function renderRecents() {
+    const list = $('recentList'); list.innerHTML = '';
+    if (!recents.length) { list.textContent = 'Koi app khula nahi hai.'; return; }
+    recents.forEach(id => {
+      const row = document.createElement('div'); row.className = 'row';
+      const name = document.createElement('b'); name.textContent = APP_NAMES[id];
+      const x = document.createElement('button'); x.textContent = '×'; x.title = 'Band karo';
+      x.onclick = ev => { ev.stopPropagation(); dropApp(id); renderRecents(); };
+      row.onclick = () => openApp(id);
+      row.append(name, x); list.appendChild(row);
+    });
+    const all = document.createElement('button'); all.className = 'getbtn'; all.textContent = 'Sab band karo';
+    all.onclick = () => { [...recents].forEach(dropApp); renderRecents(); };
+    list.appendChild(all);
+  }
+
+  /* ===================== ARRANGE APPS =====================
+     ✥ button (or long press on a tile) turns it on.
+     Drag a tile, or tap one tile and then tap the new place.
+  ========================================================== */
+  const grid = $('tiles');
+  const DEFAULT_ORDER = [...grid.children].map(t => t.dataset.app);
+  let arranging = false, picked = null, drag = null, holdTimer = null, swallowClick = false;
+
+  function applyOrder(order) {
+    order.forEach(id => { const t = grid.querySelector('[data-app="' + id + '"]'); if (t) grid.appendChild(t); });
+  }
+  function saveOrder() { localStorage.setItem('winorder', JSON.stringify([...grid.children].map(t => t.dataset.app))); }
+  function resetOrder() { localStorage.removeItem('winorder'); applyOrder(DEFAULT_ORDER); toast('Order reset ✓'); }
+  try { applyOrder(JSON.parse(localStorage.getItem('winorder') || '[]')); } catch (e) {}
+
+  function pick(t) { if (picked) picked.classList.remove('picked'); picked = t; if (t) t.classList.add('picked'); }
+  function setArrange(on) {
+    arranging = on; pick(null);
+    grid.classList.toggle('arranging', on);
+    $('arrangebar').classList.toggle('show', on);
+    $('arrangeBtn').classList.toggle('on', on);
+  }
+  function moveTile(from, to) {
+    if (!from || !to || from === to) return;
+    const list = [...grid.children];
+    grid.insertBefore(from, list.indexOf(from) < list.indexOf(to) ? to.nextSibling : to);
+    saveOrder();
+  }
+
+  // while arranging, a tap moves tiles instead of opening apps
+  grid.addEventListener('click', e => {
+    const t = e.target.closest('.tile');
+    if (swallowClick) { swallowClick = false; e.stopPropagation(); return; }
+    if (!arranging || !t) return;
+    e.stopPropagation();
+    if (!picked) pick(t);
+    else { moveTile(picked, t); pick(null); }
+  }, true);
+
+  grid.addEventListener('contextmenu', e => e.preventDefault());
+  grid.addEventListener('pointerdown', e => {
+    const t = e.target.closest('.tile');
+    swallowClick = false;
+    if (!t) return;
+    drag = { t: t, x: e.clientX, y: e.clientY, moved: false };
+    if (!arranging) holdTimer = setTimeout(() => { setArrange(true); pick(t); swallowClick = true; drag = null; }, 550);
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 10) return;
+    clearTimeout(holdTimer);
+    if (!arranging) { drag = null; return; }
+    drag.moved = true;
+    const z = prof.ui / 100;
+    drag.t.classList.add('dragging');
+    drag.t.style.transform = 'translate(' + dx / z + 'px,' + dy / z + 'px)';
+  });
+  function endDrag(e) {
+    clearTimeout(holdTimer);
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (!d.moved) return;
+    d.t.style.pointerEvents = 'none';
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    d.t.style.pointerEvents = ''; d.t.style.transform = ''; d.t.classList.remove('dragging');
+    swallowClick = true; setTimeout(() => swallowClick = false, 50);
+    if (e.type === 'pointerup') { moveTile(d.t, under && under.closest('#tiles .tile')); pick(null); }
+  }
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+
+  newTab();
+
+  window.addEventListener('resize', () => { if (typeof setCursor === 'function') setCursor(cx, cy); if (prof.full) syncEmuForm(); });
+  applyProfile();
+
+  // Check whether Google Custom Search loaded and tell the user clearly
+  let cseChecks = 0;
+  const cseTimer = setInterval(() => {
+    cseChecks++;
+    const st = $('cseStatus');
+    if (document.querySelector('#browserHome input.gsc-input')) {
+      st.style.color = '#6fdc6f'; st.textContent = '✓ Google search ready. Neeche box mein likho.';
+      clearInterval(cseTimer);
+    } else if (cseChecks >= 6) {
+      st.style.color = '#ff6b6b';
+      st.innerHTML = '✗ Google search load nahi hua. Ye file Chrome mein kholo (Claude preview mein nahi), internet on rakho, aur Programmable Search Engine mein "Search the entire web" ON karo. Tab tak upar address bar se search karo (Wikipedia results + engine buttons).';
+      clearInterval(cseTimer);
+    }
+  }, 1000);
+</script>
+</body>
+</html>

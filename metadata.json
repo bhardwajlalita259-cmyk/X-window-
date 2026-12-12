@@ -1,0 +1,6 @@
+{
+  "name": "WinMobile — Windows OS for Mobile (Web Edition)",
+  "description": "WinMobile — Windows OS for Mobile (Web Edition) with a real File Manager and deep performance & layout optimization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
