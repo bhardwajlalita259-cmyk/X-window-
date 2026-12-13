@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LandingPage } from './components/LandingPage';
 import { TileGrid } from './components/TileGrid';
 import { BrowserApp } from './components/apps/BrowserApp';
 import { FilesApp } from './components/apps/FilesApp';
@@ -25,14 +26,9 @@ import type {
 } from './types/os';
 import {
   buildInstalledAppFromEntry,
-  buildStandaloneHtmlFromBundleFiles,
   buildZipBytesFromStore,
-  convertTextOrBundleToFiles,
-  convertZipBytesToCodeBundle,
   deriveDownloadFilename,
   extractZipBytesToStore,
-  extractZipFilesForConversion,
-  isArchiveName,
 } from './utils/archiveAndApps';
 import {
   DEFAULT_WEATHER,
@@ -155,7 +151,11 @@ export default function App() {
     }
   });
 
+  const [surfaceMode, setSurfaceMode] = useState<'landing' | 'desktop'>('landing');
   const [curApp, setCurApp] = useState<AppId | null>(null);
+  const [windowMinimized, setWindowMinimized] = useState(false);
+  const [windowMaximized, setWindowMaximized] = useState(false);
+  const [startMenuOpen, setStartMenuOpen] = useState(false);
   const [recents, setRecents] = useState<AppId[]>([]);
   const [arranging, setArranging] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
@@ -475,6 +475,8 @@ export default function App() {
   // App navigation
   const openApp = useCallback((id: AppId) => {
     setCurApp(id);
+    setWindowMinimized(false);
+    setStartMenuOpen(false);
     if (id !== 'recents' && id !== 'emulator') {
       setRecents((prev) => [id, ...prev.filter((x) => x !== id)]);
     }
@@ -482,18 +484,47 @@ export default function App() {
 
   const closeApp = useCallback(() => {
     setCurApp(null);
+    setWindowMinimized(false);
   }, []);
 
   const goStart = useCallback(() => {
     if (arranging) setArranging(false);
     if (curApp === 'emulator') {
       setCurApp('settings');
+      setWindowMinimized(false);
       return;
     }
-    setCurApp(null);
-    const tEl = document.getElementById('tiles');
-    if (tEl) tEl.scrollTop = 0;
+    setStartMenuOpen((prev) => !prev);
   }, [arranging, curApp]);
+
+  const handleLaunchDesktop = useCallback(
+    (initialApp: AppId = 'files') => {
+      setSurfaceMode('desktop');
+      setStartMenuOpen(false);
+      openApp(initialApp);
+    },
+    [openApp]
+  );
+
+  const handleExitDesktop = useCallback(() => {
+    setStartMenuOpen(false);
+    setArranging(false);
+    setWindowMinimized(false);
+    setCurApp(null);
+    setSurfaceMode('landing');
+  }, []);
+
+  const handleTaskbarAppClick = useCallback(
+    (id: AppId) => {
+      if (curApp === id && !windowMinimized) {
+        setWindowMinimized(true);
+        setStartMenuOpen(false);
+        return;
+      }
+      openApp(id);
+    },
+    [curApp, windowMinimized, openApp]
+  );
 
   // Virtual Mouse Cursor & Touchpad logic
   const screenRef = useRef<HTMLDivElement>(null);
@@ -1036,80 +1067,6 @@ export default function App() {
     };
   };
 
-  const handleConvertArchiveToCode = async (
-    entry: FileEntry
-  ): Promise<{ error?: string; entry?: FileEntry; fileCount?: number; codeText?: string }> => {
-    const bytes = await loadRawBlobBytes(entry);
-    if (!bytes) return { error: 'Archive data read nahi ho paya.' };
-    const converted = convertZipBytesToCodeBundle(bytes, entry.name);
-    if (converted.error || !converted.code) {
-      return { error: converted.error || 'Code convert nahi ho paya.' };
-    }
-    const targetParent = entry.parentId || ROOT_ID;
-    const uniqueName = makeUniqueName(fileStoreRef.current, targetParent, converted.suggestedFilename);
-
-    if (converted.code.length > 1024 * 1024) {
-      const id = makeId('fil');
-      const nowTs = Date.now();
-      const blob = new Blob([converted.code], { type: 'text/plain' });
-      await saveFileBlob(id, blob);
-      const createdEntry: FileEntry = {
-        id,
-        name: uniqueName,
-        type: 'file',
-        parentId: targetParent,
-        mimeType: 'text/plain',
-        size: blob.size,
-        createdAt: nowTs,
-        updatedAt: nowTs,
-        hasBlob: true,
-      };
-      updateFileStore((prev) => ({ ...prev, [id]: createdEntry }));
-      return { entry: createdEntry, fileCount: converted.fileCount, codeText: converted.code };
-    }
-
-    const created = createTextFile(fileStoreRef.current, targetParent, uniqueName, converted.code);
-    if (created.error || !created.entry) {
-      return { error: created.error || 'Code file save nahi ho payi.' };
-    }
-    commitFileStore(created.store);
-    return { entry: created.entry, fileCount: converted.fileCount, codeText: converted.code };
-  };
-
-  const handleConvertEntryToHtml = async (
-    entry: FileEntry,
-    overrideText?: string
-  ): Promise<{ error?: string; entry?: FileEntry; mode?: 'web-app' | 'source-viewer' }> => {
-    let built: { html: string; suggestedFilename: string; mode: 'web-app' | 'source-viewer' };
-    if (isArchiveName(entry.name, entry.mimeType)) {
-      const bytes = await loadRawBlobBytes(entry);
-      if (!bytes) return { error: 'Archive data read nahi ho paya.' };
-      const extracted = extractZipFilesForConversion(bytes, entry.name);
-      if (extracted.error) return { error: extracted.error };
-      if (extracted.files.length === 0) return { error: 'Is archive mein koi file nahi mili.' };
-      built = buildStandaloneHtmlFromBundleFiles(extracted.files, entry.name);
-    } else {
-      const latest = fileStoreRef.current[entry.id] || entry;
-      let rawText = overrideText ?? latest.textContent ?? '';
-      if (!rawText && latest.hasBlob) {
-        const rawBytes = await loadRawBlobBytes(latest);
-        if (rawBytes) rawText = new TextDecoder().decode(rawBytes);
-      }
-      const parsed = convertTextOrBundleToFiles(rawText, latest.name);
-      if (parsed.error) return { error: parsed.error };
-      built = buildStandaloneHtmlFromBundleFiles(parsed.files, parsed.archiveName || latest.name);
-    }
-
-    const targetParent = entry.parentId || ROOT_ID;
-    const uniqueName = makeUniqueName(fileStoreRef.current, targetParent, built.suggestedFilename);
-    const created = createTextFile(fileStoreRef.current, targetParent, uniqueName, built.html);
-    if (created.error || !created.entry) {
-      return { error: created.error || 'HTML file save nahi ho payi.' };
-    }
-    commitFileStore(created.store);
-    return { entry: created.entry, mode: built.mode };
-  };
-
   const installBuiltApp = (app: InstalledApp) => {
     setInstalledApps((prev) => [
       ...prev.filter((a) => a.sourceName !== app.sourceName),
@@ -1415,435 +1372,667 @@ export default function App() {
     toast('WinMobile setup restored ✓');
   };
 
+  const activeInstalledApp = useMemo(
+    () => installedApps.find((a) => a.id === activeInstalledAppId) || null,
+    [installedApps, activeInstalledAppId]
+  );
+
+  const getPlatformEmoji = (platform?: InstalledApp['platform']) => {
+    switch (platform) {
+      case 'windows':
+        return '🪟';
+      case 'linux':
+        return '🐧';
+      case 'android':
+        return '🤖';
+      case 'web':
+        return '🌐';
+      default:
+        return '📦';
+    }
+  };
+
+  const windowMeta = useMemo(() => {
+    const map: Record<AppId, { emoji: string; title: string }> = {
+      files: { emoji: '📁', title: 'My Files' },
+      browser: { emoji: '🌐', title: 'Browser' },
+      notes: { emoji: '📝', title: 'Notes' },
+      photos: { emoji: '🖼️', title: 'Photos' },
+      settings: { emoji: '⚙️', title: 'Settings' },
+      calc: { emoji: '🧮', title: 'Calculator' },
+      clockapp: { emoji: '🕐', title: 'Clock' },
+      weather: { emoji: '🌤️', title: 'Weather' },
+      emulator: { emoji: '📊', title: 'Performance & Display' },
+      recents: { emoji: '▢', title: 'Running Apps' },
+      apprunner: {
+        emoji: getPlatformEmoji(activeInstalledApp?.platform),
+        title: activeInstalledApp?.name || 'App Runner',
+      },
+    };
+    return curApp ? map[curApp] : { emoji: '📁', title: 'Workspace' };
+  }, [curApp, activeInstalledApp]);
+
+  const hasCustomWall =
+    Boolean(profile.wall) &&
+    profile.wall !== DEFAULT_PROFILE.wall &&
+    profile.wall !== '#0C0C0C';
+
+  const desktopShortcuts = useMemo(
+    () => [
+      { id: 'files' as AppId, emoji: '📁', label: 'My Files' },
+      { id: 'browser' as AppId, emoji: '🌐', label: 'Browser' },
+      { id: 'notes' as AppId, emoji: '📝', label: 'Notes' },
+      { id: 'photos' as AppId, emoji: '🖼️', label: 'Photos' },
+      { id: 'settings' as AppId, emoji: '⚙️', label: 'Settings' },
+      { id: 'calc' as AppId, emoji: '🧮', label: 'Calculator' },
+      { id: 'clockapp' as AppId, emoji: '🕐', label: 'Clock' },
+      { id: 'weather' as AppId, emoji: '🌤️', label: 'Weather' },
+    ],
+    []
+  );
+
+  const pinnedFolders = useMemo(
+    () => tiles.filter((t) => !t.hidden && t.appId === 'custom' && t.customFolderId),
+    [tiles]
+  );
+
+  if (surfaceMode === 'landing') {
+    return (
+      <LandingPage
+        storageSummary={storageSummary}
+        installedCount={installedApps.length}
+        onLaunch={(initialApp) => handleLaunchDesktop(initialApp || 'files')}
+      />
+    );
+  }
+
   return (
-    <div className={`phone${profile.full ? ' full' : ''}`}>
+    <div
+      ref={screenRef}
+      id="desktopApp"
+      className={`fpc-desktop${hideNativeCursor ? ' nocursor' : ''}`}
+      onMouseEnter={(e) => {
+        if (!finePointer) return;
+        setPointerInside(true);
+        const rect = screenRef.current?.getBoundingClientRect();
+        if (rect) setCursorPos(e.clientX - rect.left, e.clientY - rect.top);
+      }}
+      onMouseMove={(e) => {
+        if (!finePointer) return;
+        if (!pointerInside) setPointerInside(true);
+        if (!cursorAllowed) return;
+        const rect = screenRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        setCursorPos(e.clientX - rect.left, e.clientY - rect.top);
+      }}
+      onMouseLeave={() => {
+        cursorPressedRef.current = false;
+        setPointerInside(false);
+      }}
+      onMouseDown={() => {
+        if (!finePointer || !cursorAllowed) return;
+        cursorPressedRef.current = true;
+        applyCursorTransform(cursorPosRef.current.x, cursorPosRef.current.y);
+      }}
+      onMouseUp={() => {
+        if (!finePointer) return;
+        cursorPressedRef.current = false;
+        applyCursorTransform(cursorPosRef.current.x, cursorPosRef.current.y);
+      }}
+    >
       <div
-        ref={screenRef}
-        className={`screen${hideNativeCursor ? ' nocursor' : ''}`}
-        id="screen"
-        onMouseEnter={(e) => {
-          if (!finePointer) return;
-          setPointerInside(true);
-          const rect = screenRef.current?.getBoundingClientRect();
-          if (rect) setCursorPos(e.clientX - rect.left, e.clientY - rect.top);
+        className={`fpc-desktop-wall${hasCustomWall ? ' custom' : ''}`}
+        style={hasCustomWall ? { backgroundImage: profile.wall, background: profile.wall } : undefined}
+        onClick={() => {
+          if (startMenuOpen) setStartMenuOpen(false);
         }}
-        onMouseMove={(e) => {
-          if (!finePointer) return;
-          if (!pointerInside) setPointerInside(true);
-          if (!cursorAllowed) return;
-          const rect = screenRef.current?.getBoundingClientRect();
-          if (!rect) return;
-          setCursorPos(e.clientX - rect.left, e.clientY - rect.top);
-        }}
-        onMouseLeave={() => {
-          cursorPressedRef.current = false;
-          setPointerInside(false);
-        }}
-        onMouseDown={() => {
-          if (!finePointer || !cursorAllowed) return;
-          cursorPressedRef.current = true;
-          applyCursorTransform(cursorPosRef.current.x, cursorPosRef.current.y);
-        }}
-        onMouseUp={() => {
-          if (!finePointer) return;
-          cursorPressedRef.current = false;
-          applyCursorTransform(cursorPosRef.current.x, cursorPosRef.current.y);
-        }}
-      >
-        <div className={`statusbar${!profile.status ? ' hidden' : ''}`} id="statusbar">
-          <span id="clock">{clockShort}</span>
-          <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <button
-              type="button"
-              className={`mousebtn${mouseOn ? ' on' : ''}`}
-              id="mouseBtn"
-              onClick={toggleMouse}
-            >
-              🖱 Mouse
-            </button>
-            <span id="batt">{formatBatteryDisplay(battery)}</span>
-          </span>
+      />
+
+      <header className="fpc-topbar">
+        <div className="fpc-desktop-label">
+          ☁ FreePC Cloud<span className="fpc-label-suffix"> · Desktop</span>
         </div>
-
-        <TileGrid
-          tiles={tiles}
-          cols={profile.cols}
-          uiScale={profile.ui}
-          arranging={arranging}
-          clockTime={clockShort}
-          clockDate={clockDateShort}
-          weatherTemp={weather.temp}
-          weatherCity={weather.city}
-          weatherIcon={weather.icon}
-          onOpenApp={openApp}
-          onLaunchInstalledApp={handleLaunchInstalledApp}
-          onOpenFilesFolder={(folderId) => {
-            setCwdId(folderId);
-            openApp('files');
-          }}
-          onOpenBrowserUrl={(url) => {
-            const fullUrl = url.startsWith('http') ? url : `https://${url}`;
-            setPendingBrowser({ url: fullUrl, key: Date.now() });
-            openApp('browser');
-          }}
-          onSetArranging={setArranging}
-          onReorder={(fromId, toId) => setTiles((prev) => reorderTiles(prev, fromId, toId))}
-          onCycleTileSize={(id) =>
-            setTiles((prev) =>
-              prev.map((t) => (t.id === id ? { ...t, size: cycleTileSize(t.size) } : t))
-            )
-          }
-          onToggleTileTheme={(id) =>
-            setTiles((prev) =>
-              prev.map((t) =>
-                t.id === id ? { ...t, theme: t.theme === 'dark' ? 'accent' : 'dark' } : t
-              )
-            )
-          }
-          onToggleTileHidden={(id) =>
-            setTiles((prev) => prev.map((t) => (t.id === id ? { ...t, hidden: !t.hidden } : t)))
-          }
-          onAddCustomTile={(label, url) => {
-            setTiles((prev) => [
-              ...prev,
-              {
-                id: makeId('tile'),
-                appId: 'custom',
-                label,
-                size: '1x1',
-                theme: 'accent',
-                customUrl: url,
-              },
-            ]);
-            toast(`"${label}" pinned to Start ✓`);
-          }}
-          onRemoveCustomTile={(id) => {
-            const target = tiles.find((t) => t.id === id);
-            if (target?.installedAppId) {
-              setInstalledApps((prev) => prev.filter((a) => a.id !== target.installedAppId));
-            }
-            setTiles((prev) => prev.filter((t) => t.id !== id));
-            toast('Tile removed');
-          }}
-          onResetTiles={() => {
-            setTiles(DEFAULT_TILES);
-            toast('Tiles reset ✓');
-          }}
-        />
-
-        <div className="startbar">
-          <button type="button" className="startbtn" onClick={goStart}>
-            ⊞ Start
-          </button>
-          <div className="accents" id="accents">
-            {ACCENTS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-label={`Accent ${c}`}
-                className={`dot${c === accent ? ' sel' : ''}`}
-                style={{ background: c }}
-                onClick={() => {
-                  setAccentState(c);
-                  toast('Accent color updated 🎨');
-                }}
-              />
-            ))}
+        <div className="fpc-top-actions">
+          <div className="fpc-top-chip" title="Browser local storage">
+            💾 {storageSummary}
           </div>
           <button
             type="button"
-            className={`barbtn${arranging ? ' on' : ''}`}
-            id="arrangeBtn"
-            onClick={() => setArranging((v) => !v)}
-            aria-label="Apps ki jagah badlo"
-            title="Apps ki jagah badlo"
+            className={`fpc-top-btn${mouseOn ? ' on' : ''}`}
+            id="mouseBtn"
+            onClick={toggleMouse}
           >
-            ✥
+            🖱 Mouse
           </button>
           <button
             type="button"
-            className="barbtn"
-            onClick={() => {
-              setArranging(false);
-              openApp('recents');
-            }}
-            aria-label="Khule hue apps"
-            title="Khule hue apps"
+            className="fpc-top-btn"
+            id="exit"
+            onClick={handleExitDesktop}
           >
-            ▢
+            ✕ Exit Desktop
           </button>
         </div>
+      </header>
 
-        {/* Apps */}
-        <ClockApp
-          open={curApp === 'clockapp'}
-          timeSeconds={clockFull}
-          fullDate={clockDateLong}
-          use24Hour={profile.clock24Hour}
-          onToggle24Hour={() => handleUpdateProfile({ clock24Hour: !profile.clock24Hour })}
-          onBack={closeApp}
-        />
+      {/* Desktop Shortcuts */}
+      <div className="fpc-shortcuts" aria-label="Desktop shortcuts">
+        {desktopShortcuts.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            data-app={item.id}
+            className="fpc-shortcut"
+            onClick={() => openApp(item.id)}
+          >
+            <span>{item.emoji}</span>
+            <small>{item.label}</small>
+          </button>
+        ))}
+        {installedApps.map((app) => (
+          <button
+            key={app.id}
+            type="button"
+            className="fpc-shortcut"
+            onClick={() => handleLaunchInstalledApp(app.id)}
+          >
+            <span>{getPlatformEmoji(app.platform)}</span>
+            <small>{app.name}</small>
+          </button>
+        ))}
+        {pinnedFolders.map((tile) => (
+          <button
+            key={tile.id}
+            type="button"
+            className="fpc-shortcut"
+            onClick={() => {
+              if (tile.customFolderId) setCwdId(tile.customFolderId);
+              openApp('files');
+            }}
+          >
+            <span>📁</span>
+            <small>{tile.label}</small>
+          </button>
+        ))}
+      </div>
 
-        <WeatherApp
-          open={curApp === 'weather'}
-          weather={weather}
-          loading={weatherLoading}
-          onRefresh={() =>
-            loadWeatherForCoords(weather.lat, weather.lon, weather.city, weather.region, true)
-          }
-          onUseGps={handleUseGpsWeather}
-          onSelectCity={(lat, lon, city, region) =>
-            loadWeatherForCoords(lat, lon, city, region, true)
-          }
-          onBack={closeApp}
-        />
-
-        <BrowserApp
-          open={curApp === 'browser'}
-          pendingUrl={pendingBrowser}
-          onViewerChange={setViewerOpen}
-          onDownloadUrl={handleDownloadBrowserUrl}
-          onBack={closeApp}
-          onToast={toast}
-        />
-
-        <CalcApp open={curApp === 'calc'} onBack={closeApp} />
-
-        <NotesApp
-          open={curApp === 'notes'}
-          onBack={closeApp}
-          onSaveToFiles={handleSaveNoteToFiles}
-          onToast={toast}
-        />
-
-        <PhotosApp
-          open={curApp === 'photos'}
-          imageFiles={imageFiles}
-          loadBlobUrl={loadEntryBlobUrl}
-          onOpenInFiles={(entry) => {
-            setExternalOpenFile(entry);
-            openApp('files');
-          }}
-          onBack={closeApp}
-          onToast={toast}
-        />
-
-        <FilesApp
-          open={curApp === 'files'}
-          store={fileStore}
-          cwdId={cwdId}
-          onSetCwdId={setCwdId}
-          onCreateFolder={handleCreateFolder}
-          onCreateFile={handleCreateFile}
-          onUpdateText={handleUpdateText}
-          onRename={handleRenameEntry}
-          onCopy={handleCopyEntry}
-          onMove={handleMoveEntry}
-          onTrash={(id) => updateFileStore((prev) => trashEntry(prev, id))}
-          onRestore={(id) => updateFileStore((prev) => restoreEntry(prev, id))}
-          onDeleteForever={(id) => {
-            const res = deleteEntryForever(fileStoreRef.current, id);
-            commitFileStore(res.store);
-            deleteFileBlobs(res.removedIds);
-          }}
-          onEmptyTrash={() => {
-            let next = { ...fileStoreRef.current };
-            const removedIds: string[] = [];
-            for (const entry of Object.values(fileStoreRef.current)) {
-              if (entry.trashed) {
-                const res = deleteEntryForever(next, entry.id);
-                next = res.store;
-                removedIds.push(...res.removedIds);
-              }
-            }
-            commitFileStore(next);
-            deleteFileBlobs(removedIds);
-          }}
-          onImportFiles={handleImportFiles}
-          onImportFolderFiles={handleImportFolderFiles}
-          onImportSingleFile={handleImportSingleFile}
-          onLoadBlobUrl={loadEntryBlobUrl}
-          onLoadRawBytes={loadRawBlobBytes}
-          onCreateArchive={handleCreateArchive}
-          onExtractArchive={handleExtractArchive}
-          onConvertArchiveToCode={handleConvertArchiveToCode}
-          onConvertToHtml={handleConvertEntryToHtml}
-          onInstallAppFromEntry={handleInstallAppFromEntry}
-          onInstallAppFromDiskFile={handleInstallAppFromDiskFile}
-          onLaunchInstalledApp={handleLaunchInstalledApp}
-          onDownloadEntry={handleDownloadEntry}
-          onDownloadBlob={triggerBlobDownload}
-          onSetWallpaperFromFile={handleSetWallpaperFromFile}
-          onOpenHtmlInBrowser={(name, html) => {
-            setPendingBrowser({ url: name, htmlContent: html, key: Date.now() });
-            openApp('browser');
-          }}
-          onPinFolderToStart={(folder) => {
-            setTiles((prev) => [
-              ...prev,
-              {
-                id: makeId('tile'),
-                appId: 'custom',
-                label: folder.name,
-                size: '1x1',
-                theme: 'dark',
-                customFolderId: folder.id,
-              },
-            ]);
-            toast(`📌 "${folder.name}" pinned to Start`);
-          }}
-          onBack={closeApp}
-          onToast={toast}
-          externalOpenFile={externalOpenFile}
-          onClearExternalOpenFile={() => setExternalOpenFile(null)}
-        />
-
-        <SettingsApp
-          open={curApp === 'settings'}
-          mouseOn={mouseOn}
-          accent={accent}
-          tiles={tiles}
-          storageSummary={storageSummary}
-          onToggleMouse={toggleMouse}
-          onSetAccent={(c) => {
-            setAccentState(c);
-            toast('Accent color updated 🎨');
-          }}
-          onOpenApp={openApp}
-          onStartArrange={() => {
-            closeApp();
-            setArranging(true);
-          }}
-          onShowTile={(id) => {
-            setTiles((prev) => prev.map((t) => (t.id === id ? { ...t, hidden: false } : t)));
-            toast('Tile restored ✓');
-          }}
-          onResetTiles={() => {
-            setTiles(DEFAULT_TILES);
-            toast('Order & size reset ✓');
-          }}
-          onExportConfig={handleExportConfig}
-          onImportConfig={handleImportConfig}
-          onBack={closeApp}
-        />
-
-        <PerformanceApp
-          open={curApp === 'emulator'}
-          profile={profile}
-          accent={accent}
-          storageSummary={storageSummary}
-          onUpdateProfile={handleUpdateProfile}
-          onApplyPreset={handleApplyPreset}
-          onUseMyPhone={handleUseMyPhone}
-          onRotate={handleRotate}
-          onSetAccent={(c) => {
-            setAccentState(c);
-            toast('Accent color updated 🎨');
-          }}
-          onResetDevice={handleResetDevice}
-          onClearFileCache={async () => {
-            await clearAllFileBlobs();
-            const fresh = createInitialStore();
-            await saveFileStore(fresh);
-            fileStoreRef.current = fresh;
-            setFileStore(fresh);
-            setCwdId(ROOT_ID);
-            toast('Files storage reset ✓');
-          }}
-          onBack={() => openApp('settings')}
-        />
-
-        <AppRunnerApp
-          open={curApp === 'apprunner'}
-          app={installedApps.find((a) => a.id === activeInstalledAppId) || null}
-          onUninstall={handleUninstallApp}
-          onBack={closeApp}
-        />
-
-        <RecentsApp
-          open={curApp === 'recents'}
-          recents={recents}
-          onOpenApp={openApp}
-          onDropApp={(id) => setRecents((prev) => prev.filter((x) => x !== id))}
-          onClearAll={() => setRecents([])}
-          onBack={closeApp}
-        />
-
-        {/* Virtual Mouse Touchpad & Cursor */}
-        <div
-          ref={padRef}
-          id="touchpad"
-          style={{ display: showTouchpad ? 'block' : 'none' }}
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
-        />
-        <svg
-          ref={cursorRef}
-          id="cursor"
-          style={{ display: showCursor ? 'block' : 'none' }}
-          viewBox="0 0 22 28"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
+      {/* Floating PC Window */}
+      {curApp && !windowMinimized && (
+        <section
+          className={`fpc-window${windowMaximized ? ' maximized' : ''}`}
+          id="appWindow"
+          aria-live="polite"
         >
-          <path
-            d="M2 2 L2 22 L7.5 17.2 L11.2 25.5 L14.6 24 L11 15.8 L18.5 15.8 Z"
-            fill="#fff"
-            stroke="#000"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
+          <div className="fpc-window-bar">
+            <div className="fpc-window-title">
+              {curApp === 'emulator' && (
+                <button
+                  type="button"
+                  onClick={() => openApp('settings')}
+                  style={{
+                    border: 0,
+                    borderRadius: 6,
+                    background: '#c6e5d2',
+                    color: '#214735',
+                    padding: '3px 8px',
+                    fontSize: 11,
+                    fontWeight: 700,
+                  }}
+                >
+                  ← Settings
+                </button>
+              )}
+              <span id="appEmoji">{windowMeta.emoji}</span>
+              <span id="appTitle">{windowMeta.title}</span>
+            </div>
+            <div className="fpc-window-controls">
+              <button
+                type="button"
+                id="minimize"
+                aria-label="Minimize window"
+                title="Minimize"
+                onClick={() => setWindowMinimized(true)}
+              >
+                —
+              </button>
+              <button
+                type="button"
+                id="maximize"
+                aria-label={windowMaximized ? 'Restore window size' : 'Maximize window'}
+                title={windowMaximized ? 'Restore' : 'Maximize'}
+                onClick={() => setWindowMaximized((v) => !v)}
+              >
+                {windowMaximized ? '❐' : '□'}
+              </button>
+              <button
+                type="button"
+                id="close"
+                className="close"
+                aria-label="Close window"
+                title="Close"
+                onClick={closeApp}
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <div className="fpc-window-content" id="appContent">
+            <ClockApp
+              open={curApp === 'clockapp'}
+              timeSeconds={clockFull}
+              fullDate={clockDateLong}
+              use24Hour={profile.clock24Hour}
+              onToggle24Hour={() => handleUpdateProfile({ clock24Hour: !profile.clock24Hour })}
+              onBack={closeApp}
+            />
+
+            <WeatherApp
+              open={curApp === 'weather'}
+              weather={weather}
+              loading={weatherLoading}
+              onRefresh={() =>
+                loadWeatherForCoords(weather.lat, weather.lon, weather.city, weather.region, true)
+              }
+              onUseGps={handleUseGpsWeather}
+              onSelectCity={(lat, lon, city, region) =>
+                loadWeatherForCoords(lat, lon, city, region, true)
+              }
+              onBack={closeApp}
+            />
+
+            <BrowserApp
+              open={curApp === 'browser'}
+              pendingUrl={pendingBrowser}
+              onViewerChange={setViewerOpen}
+              onDownloadUrl={handleDownloadBrowserUrl}
+              onBack={closeApp}
+              onToast={toast}
+            />
+
+            <CalcApp open={curApp === 'calc'} onBack={closeApp} />
+
+            <NotesApp
+              open={curApp === 'notes'}
+              onBack={closeApp}
+              onSaveToFiles={handleSaveNoteToFiles}
+              onToast={toast}
+            />
+
+            <PhotosApp
+              open={curApp === 'photos'}
+              imageFiles={imageFiles}
+              loadBlobUrl={loadEntryBlobUrl}
+              onOpenInFiles={(entry) => {
+                setExternalOpenFile(entry);
+                openApp('files');
+              }}
+              onBack={closeApp}
+              onToast={toast}
+            />
+
+            <FilesApp
+              open={curApp === 'files'}
+              store={fileStore}
+              cwdId={cwdId}
+              onSetCwdId={setCwdId}
+              onCreateFolder={handleCreateFolder}
+              onCreateFile={handleCreateFile}
+              onUpdateText={handleUpdateText}
+              onRename={handleRenameEntry}
+              onCopy={handleCopyEntry}
+              onMove={handleMoveEntry}
+              onTrash={(id) => updateFileStore((prev) => trashEntry(prev, id))}
+              onRestore={(id) => updateFileStore((prev) => restoreEntry(prev, id))}
+              onDeleteForever={(id) => {
+                const res = deleteEntryForever(fileStoreRef.current, id);
+                commitFileStore(res.store);
+                deleteFileBlobs(res.removedIds);
+              }}
+              onEmptyTrash={() => {
+                let next = { ...fileStoreRef.current };
+                const removedIds: string[] = [];
+                for (const entry of Object.values(fileStoreRef.current)) {
+                  if (entry.trashed) {
+                    const res = deleteEntryForever(next, entry.id);
+                    next = res.store;
+                    removedIds.push(...res.removedIds);
+                  }
+                }
+                commitFileStore(next);
+                deleteFileBlobs(removedIds);
+              }}
+              onImportFiles={handleImportFiles}
+              onImportFolderFiles={handleImportFolderFiles}
+              onImportSingleFile={handleImportSingleFile}
+              onLoadBlobUrl={loadEntryBlobUrl}
+              onLoadRawBytes={loadRawBlobBytes}
+              onCreateArchive={handleCreateArchive}
+              onExtractArchive={handleExtractArchive}
+              onInstallAppFromEntry={handleInstallAppFromEntry}
+              onInstallAppFromDiskFile={handleInstallAppFromDiskFile}
+              onLaunchInstalledApp={handleLaunchInstalledApp}
+              onDownloadEntry={handleDownloadEntry}
+              onDownloadBlob={triggerBlobDownload}
+              onSetWallpaperFromFile={handleSetWallpaperFromFile}
+              onOpenHtmlInBrowser={(name, html) => {
+                setPendingBrowser({ url: name, htmlContent: html, key: Date.now() });
+                openApp('browser');
+              }}
+              onPinFolderToStart={(folder) => {
+                setTiles((prev) => [
+                  ...prev,
+                  {
+                    id: makeId('tile'),
+                    appId: 'custom',
+                    label: folder.name,
+                    size: '1x1',
+                    theme: 'dark',
+                    customFolderId: folder.id,
+                  },
+                ]);
+                toast(`📌 "${folder.name}" pinned to Start`);
+              }}
+              onBack={closeApp}
+              onToast={toast}
+              externalOpenFile={externalOpenFile}
+              onClearExternalOpenFile={() => setExternalOpenFile(null)}
+            />
+
+            <SettingsApp
+              open={curApp === 'settings'}
+              mouseOn={mouseOn}
+              accent={accent}
+              tiles={tiles}
+              storageSummary={storageSummary}
+              onToggleMouse={toggleMouse}
+              onSetAccent={(c) => {
+                setAccentState(c);
+                toast('Accent color updated 🎨');
+              }}
+              onOpenApp={openApp}
+              onStartArrange={() => {
+                setStartMenuOpen(true);
+                setArranging(true);
+              }}
+              onShowTile={(id) => {
+                setTiles((prev) => prev.map((t) => (t.id === id ? { ...t, hidden: false } : t)));
+                toast('Tile restored ✓');
+              }}
+              onResetTiles={() => {
+                setTiles(DEFAULT_TILES);
+                toast('Order & size reset ✓');
+              }}
+              onExportConfig={handleExportConfig}
+              onImportConfig={handleImportConfig}
+              onBack={closeApp}
+            />
+
+            <PerformanceApp
+              open={curApp === 'emulator'}
+              profile={profile}
+              accent={accent}
+              storageSummary={storageSummary}
+              onUpdateProfile={handleUpdateProfile}
+              onApplyPreset={handleApplyPreset}
+              onUseMyPhone={handleUseMyPhone}
+              onRotate={handleRotate}
+              onSetAccent={(c) => {
+                setAccentState(c);
+                toast('Accent color updated 🎨');
+              }}
+              onResetDevice={handleResetDevice}
+              onClearFileCache={async () => {
+                await clearAllFileBlobs();
+                const fresh = createInitialStore();
+                await saveFileStore(fresh);
+                fileStoreRef.current = fresh;
+                setFileStore(fresh);
+                setCwdId(ROOT_ID);
+                toast('Files storage reset ✓');
+              }}
+              onBack={() => openApp('settings')}
+            />
+
+            <AppRunnerApp
+              open={curApp === 'apprunner'}
+              app={activeInstalledApp}
+              onUninstall={handleUninstallApp}
+              onBack={closeApp}
+            />
+
+            <RecentsApp
+              open={curApp === 'recents'}
+              recents={recents}
+              onOpenApp={openApp}
+              onDropApp={(id) => setRecents((prev) => prev.filter((x) => x !== id))}
+              onClearAll={() => setRecents([])}
+              onBack={closeApp}
+            />
+          </div>
+        </section>
+      )}
+
+      {/* Start Menu Drawer */}
+      {startMenuOpen && (
+        <div className="fpc-startmenu" role="dialog" aria-label="Start menu">
+          <div className="fpc-startmenu-head">
+            <span style={{ whiteSpace: 'nowrap' }}>☁ Start Menu</span>
+            <div className="fpc-startmenu-tools">
+              <button
+                type="button"
+                className={`fpc-startmenu-btn${arranging ? ' on' : ''}`}
+                id="arrangeBtn"
+                onClick={() => setArranging((v) => !v)}
+              >
+                ✥ Arrange
+              </button>
+              <button
+                type="button"
+                className="fpc-startmenu-btn"
+                onClick={() => openApp('emulator')}
+              >
+                📊 Optimizer
+              </button>
+              <button
+                type="button"
+                className="fpc-startmenu-btn"
+                onClick={() => openApp('recents')}
+              >
+                ▢ Recents
+              </button>
+            </div>
+          </div>
+
+          <TileGrid
+            tiles={tiles}
+            cols={Math.min(3, Math.max(2, profile.cols))}
+            uiScale={100}
+            arranging={arranging}
+            clockTime={clockShort}
+            clockDate={clockDateShort}
+            weatherTemp={weather.temp}
+            weatherCity={weather.city}
+            weatherIcon={weather.icon}
+            onOpenApp={openApp}
+            onLaunchInstalledApp={handleLaunchInstalledApp}
+            onOpenFilesFolder={(folderId) => {
+              setCwdId(folderId);
+              openApp('files');
+            }}
+            onOpenBrowserUrl={(url) => {
+              const fullUrl = url.startsWith('http') ? url : `https://${url}`;
+              setPendingBrowser({ url: fullUrl, key: Date.now() });
+              openApp('browser');
+            }}
+            onSetArranging={setArranging}
+            onReorder={(fromId, toId) => setTiles((prev) => reorderTiles(prev, fromId, toId))}
+            onCycleTileSize={(id) =>
+              setTiles((prev) =>
+                prev.map((t) => (t.id === id ? { ...t, size: cycleTileSize(t.size) } : t))
+              )
+            }
+            onToggleTileTheme={(id) =>
+              setTiles((prev) =>
+                prev.map((t) =>
+                  t.id === id ? { ...t, theme: t.theme === 'dark' ? 'accent' : 'dark' } : t
+                )
+              )
+            }
+            onToggleTileHidden={(id) =>
+              setTiles((prev) => prev.map((t) => (t.id === id ? { ...t, hidden: !t.hidden } : t)))
+            }
+            onAddCustomTile={(label, url) => {
+              setTiles((prev) => [
+                ...prev,
+                {
+                  id: makeId('tile'),
+                  appId: 'custom',
+                  label,
+                  size: '1x1',
+                  theme: 'accent',
+                  customUrl: url,
+                },
+              ]);
+              toast(`"${label}" pinned to Start ✓`);
+            }}
+            onRemoveCustomTile={(id) => {
+              const target = tiles.find((t) => t.id === id);
+              if (target?.installedAppId) {
+                setInstalledApps((prev) => prev.filter((a) => a.id !== target.installedAppId));
+              }
+              setTiles((prev) => prev.filter((t) => t.id !== id));
+              toast('Tile removed');
+            }}
+            onResetTiles={() => {
+              setTiles(DEFAULT_TILES);
+              toast('Tiles reset ✓');
+            }}
           />
-        </svg>
 
-        <div
-          className={`notch${
-            profile.notch === 'notch'
-              ? ' notch-bar'
-              : profile.notch !== 'none'
-              ? ` ${profile.notch}`
-              : ''
-          }`}
-          id="notch"
+          <div className="fpc-startmenu-foot">
+            <div className="accents" id="accents" style={{ padding: 0 }}>
+              {ACCENTS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-label={`Accent ${c}`}
+                  className={`dot${c === accent ? ' sel' : ''}`}
+                  style={{ background: c }}
+                  onClick={() => {
+                    setAccentState(c);
+                    toast('Accent color updated 🎨');
+                  }}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              className="fpc-startmenu-btn"
+              onClick={handleExitDesktop}
+            >
+              Exit Desktop
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Bottom PC Taskbar */}
+      <footer className="fpc-taskbar">
+        <div className="fpc-task-left">
+          <button type="button" className="fpc-start-btn" id="start" onClick={goStart}>
+            ☁ Start
+          </button>
+          <button
+            type="button"
+            className={`fpc-task-app${
+              curApp === 'files' ? (windowMinimized ? ' minimized' : ' active') : ''
+            }`}
+            data-app="files"
+            title="My Files"
+            onClick={() => handleTaskbarAppClick('files')}
+          >
+            📁
+          </button>
+          <button
+            type="button"
+            className={`fpc-task-app${
+              curApp === 'browser' ? (windowMinimized ? ' minimized' : ' active') : ''
+            }`}
+            data-app="browser"
+            title="Browser"
+            onClick={() => handleTaskbarAppClick('browser')}
+          >
+            🌐
+          </button>
+          <button
+            type="button"
+            className={`fpc-task-app${
+              curApp === 'notes' ? (windowMinimized ? ' minimized' : ' active') : ''
+            }`}
+            data-app="notes"
+            title="Notes"
+            onClick={() => handleTaskbarAppClick('notes')}
+          >
+            📝
+          </button>
+          <button
+            type="button"
+            className={`fpc-task-app${
+              curApp === 'settings' ? (windowMinimized ? ' minimized' : ' active') : ''
+            }`}
+            data-app="settings"
+            title="Settings"
+            onClick={() => handleTaskbarAppClick('settings')}
+          >
+            ⚙️
+          </button>
+          {curApp && !['files', 'browser', 'notes', 'settings'].includes(curApp) && (
+            <button
+              type="button"
+              className={`fpc-task-app${windowMinimized ? ' minimized' : ' active'}`}
+              title={windowMeta.title}
+              onClick={() => handleTaskbarAppClick(curApp)}
+            >
+              <span>{windowMeta.emoji}</span>
+              <span style={{ fontSize: 12, fontWeight: 600 }}>{windowMeta.title}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="fpc-task-time">
+          <span id="clock">{clockShort}</span> &nbsp;·&nbsp; <span id="batt">{formatBatteryDisplay(battery)}</span>
+        </div>
+      </footer>
+
+      {/* Virtual Mouse Touchpad & Cursor */}
+      <div
+        ref={padRef}
+        id="touchpad"
+        style={{ display: showTouchpad ? 'block' : 'none', top: 0 }}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+      />
+      <svg
+        ref={cursorRef}
+        id="cursor"
+        style={{ display: showCursor ? 'block' : 'none' }}
+        viewBox="0 0 22 28"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <path
+          d="M2 2 L2 22 L7.5 17.2 L11.2 25.5 L14.6 24 L11 15.8 L18.5 15.8 Z"
+          fill="#fff"
+          stroke="#000"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
         />
+      </svg>
 
-        <div className={`navbar${profile.nav ? ' show' : ''}`} id="navbar">
-          <button
-            type="button"
-            aria-label="Nav Back"
-            onClick={() => {
-              if (arranging) setArranging(false);
-              else if (curApp === 'emulator') openApp('settings');
-              else if (curApp) closeApp();
-              else toast('Home');
-            }}
-          >
-            ◁
-          </button>
-          <button
-            type="button"
-            aria-label="Nav Home"
-            onClick={() => {
-              setArranging(false);
-              closeApp();
-            }}
-          >
-            ○
-          </button>
-          <button
-            type="button"
-            aria-label="Nav Recents"
-            onClick={() => {
-              setArranging(false);
-              openApp('recents');
-            }}
-          >
-            □
-          </button>
-        </div>
-
-        <div className={`toast${toastShow ? ' show' : ''}`} id="toast" role="status" aria-live="polite">
-          {toastMsg}
-        </div>
+      <div className={`toast${toastShow ? ' show' : ''}`} id="toast" role="status" aria-live="polite">
+        {toastMsg}
       </div>
     </div>
   );

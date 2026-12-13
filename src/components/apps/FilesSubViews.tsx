@@ -1,17 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import type { FileCategory, FileEntry, FileStoreMap } from '../../types/os';
 import {
   type BrowserStorageInfo,
   MAX_STORAGE_QUOTA_BYTES,
   computeFolderSize,
   formatBytes,
-  isTextMime,
 } from '../../utils/fileSystem';
 import {
   type StorageBreakdown,
   getFileVisualBadge,
   isArchiveName,
-  isCodeBundleText,
   isInstallableEntry,
 } from '../../utils/archiveAndApps';
 
@@ -42,9 +40,9 @@ export const FileTileIcon: React.FC<FileTileIconProps> = ({
       style={{
         width: dim,
         height: dim,
-        background: isSvgThumb ? '#161616' : badge.color,
+        background: isSvgThumb ? 'var(--app-surface, #ffffff)' : badge.color,
         fontSize,
-        border: isSvgThumb ? '1px solid #353535' : 'none',
+        border: isSvgThumb ? '1px solid var(--app-border, #cfe5d7)' : 'none',
       }}
       title={badge.categoryLabel}
     >
@@ -116,9 +114,9 @@ export const StorageAnalyzerView: React.FC<StorageAnalyzerViewProps> = ({
         <div
           data-testid="browser-storage-card"
           style={{
-            background: '#191919',
-            border: '1px solid #2f2f2f',
-            borderRadius: 4,
+            background: 'var(--app-surface, #ffffff)',
+            border: '1px solid var(--app-border, #cfe5d7)',
+            borderRadius: 10,
             padding: 10,
             marginBottom: 10,
             display: 'flex',
@@ -150,10 +148,10 @@ export const StorageAnalyzerView: React.FC<StorageAnalyzerViewProps> = ({
                   fontSize: 11,
                   fontWeight: 600,
                   padding: '4px 8px',
-                  background: '#14321c',
-                  border: '1px solid #2b6e3c',
-                  color: '#8ce99a',
-                  borderRadius: 3,
+                  background: '#e1f4e9',
+                  border: '1px solid #237b56',
+                  color: '#176443',
+                  borderRadius: 6,
                 }}
               >
                 🔒 Persistent
@@ -174,9 +172,9 @@ export const StorageAnalyzerView: React.FC<StorageAnalyzerViewProps> = ({
       {/* Multi-segment distribution bar */}
       <div
         style={{
-          background: '#191919',
-          border: '1px solid #2b2b2b',
-          borderRadius: 4,
+          background: 'var(--app-surface, #ffffff)',
+          border: '1px solid var(--app-border, #cfe5d7)',
+          borderRadius: 10,
           padding: 10,
           marginBottom: 10,
         }}
@@ -251,9 +249,10 @@ export const StorageAnalyzerView: React.FC<StorageAnalyzerViewProps> = ({
         {breakdown.trashCount > 0 && (
           <div
             style={{
-              background: '#251717',
-              border: '1px solid #4d2626',
-              borderRadius: 4,
+              background: '#fdeeee',
+              border: '1px solid #f5c9c5',
+              color: '#6c2c26',
+              borderRadius: 10,
               padding: '8px 10px',
               display: 'flex',
               alignItems: 'center',
@@ -267,7 +266,7 @@ export const StorageAnalyzerView: React.FC<StorageAnalyzerViewProps> = ({
             <button
               type="button"
               className="fm-btn"
-              style={{ background: '#a12', borderColor: '#a12' }}
+              style={{ background: '#c0392b', borderColor: '#c0392b', color: '#fff' }}
               onClick={onEmptyTrash}
             >
               Empty Trash
@@ -318,7 +317,7 @@ export const StorageAnalyzerView: React.FC<StorageAnalyzerViewProps> = ({
                 className="fm-btn"
                 title={`Trash ${file.name}`}
                 aria-label={`Trash ${file.name}`}
-                style={{ background: '#a12', borderColor: '#a12' }}
+                style={{ background: '#c0392b', borderColor: '#c0392b', color: '#fff' }}
                 onClick={(e) => {
                   e.stopPropagation();
                   onTrashFile(file);
@@ -343,8 +342,6 @@ interface FileInspectorPanelProps {
   onOpen: (entry: FileEntry) => void;
   onInstall: (entry: FileEntry) => void;
   onExtract: (entry: FileEntry) => void;
-  onToCode: (entry: FileEntry) => void;
-  onToHtml: (entry: FileEntry) => void;
   onArchive: (entry: FileEntry) => void;
   onDownload: (entry: FileEntry) => void;
   onRename: (entry: FileEntry) => void;
@@ -361,8 +358,6 @@ export const FileInspectorPanel: React.FC<FileInspectorPanelProps> = ({
   onOpen,
   onInstall,
   onExtract,
-  onToCode,
-  onToHtml,
   onArchive,
   onDownload,
   onRename,
@@ -372,11 +367,6 @@ export const FileInspectorPanel: React.FC<FileInspectorPanelProps> = ({
   const badge = getFileVisualBadge(entry);
   const folderStats = entry.type === 'folder' ? computeFolderSize(store, entry.id) : null;
   const isZip = isArchiveName(entry.name, entry.mimeType);
-  const isBundle = entry.type === 'file' && isCodeBundleText(entry.textContent);
-  const isConvertibleCode =
-    !isZip &&
-    entry.type === 'file' &&
-    (isBundle || (isTextMime(entry.mimeType, entry.name) && !/\.html?$/i.test(entry.name)));
 
   return (
     <aside className="fm-inspector" aria-label="File inspector">
@@ -417,9 +407,9 @@ export const FileInspectorPanel: React.FC<FileInspectorPanelProps> = ({
 
       <div
         style={{
-          background: '#1d1d1d',
-          border: '1px solid #2a2a2a',
-          borderRadius: 4,
+          background: 'var(--app-bg, #f0faf4)',
+          border: '1px solid var(--app-border-soft, #dcece2)',
+          borderRadius: 10,
           padding: '7px 9px',
           fontSize: 11,
           display: 'grid',
@@ -463,31 +453,13 @@ export const FileInspectorPanel: React.FC<FileInspectorPanelProps> = ({
           </button>
         )}
         {isZip && (
-          <>
-            <button type="button" className="fm-btn accent" style={{ justifyContent: 'center' }} onClick={() => onExtract(entry)}>
-              📂 Extract
-            </button>
-            <button type="button" className="fm-btn accent" style={{ justifyContent: 'center' }} onClick={() => onToCode(entry)}>
-              💻 ZIP → Code
-            </button>
-            <button
-              type="button"
-              className="fm-btn accent"
-              style={{ justifyContent: 'center', gridColumn: 'span 2' }}
-              onClick={() => onToHtml(entry)}
-            >
-              🌐 ZIP → HTML
-            </button>
-          </>
-        )}
-        {isConvertibleCode && (
           <button
             type="button"
             className="fm-btn accent"
             style={{ justifyContent: 'center', gridColumn: 'span 2' }}
-            onClick={() => onToHtml(entry)}
+            onClick={() => onExtract(entry)}
           >
-            🌐 Code → HTML
+            📂 Extract
           </button>
         )}
         <button type="button" className="fm-btn" style={{ justifyContent: 'center' }} onClick={() => onArchive(entry)}>
@@ -499,354 +471,13 @@ export const FileInspectorPanel: React.FC<FileInspectorPanelProps> = ({
         <button
           type="button"
           className="fm-btn"
-          style={{ justifyContent: 'center', gridColumn: 'span 2', background: '#a12', borderColor: '#a12' }}
+          style={{ justifyContent: 'center', gridColumn: 'span 2', background: '#c0392b', borderColor: '#c0392b', color: '#fff' }}
           onClick={() => onTrash(entry)}
         >
           🗑 Move to Trash
         </button>
       </div>
     </aside>
-  );
-};
-
-interface ZipConverterStudioProps {
-  zipEntries: FileEntry[];
-  initialZipId?: string;
-  onImportZipFile: (file: File) => Promise<FileEntry | null>;
-  onCreateSampleZip: () => Promise<FileEntry | null>;
-  onConvertZipToCode: (entry: FileEntry) => Promise<{ error?: string; entry?: FileEntry; fileCount?: number; codeText?: string }>;
-  onConvertToHtml: (
-    entry: FileEntry,
-    overrideText?: string
-  ) => Promise<{ error?: string; entry?: FileEntry; mode?: 'web-app' | 'source-viewer' }>;
-  onOpenEntryInEditor: (entry: FileEntry) => void;
-  onRunHtml: (name: string, html: string) => void;
-  onDownloadEntry: (entry: FileEntry, overrideText?: string) => Promise<void>;
-  onToast: (msg: string) => void;
-  onClose: () => void;
-}
-
-export const ZipConverterStudio: React.FC<ZipConverterStudioProps> = ({
-  zipEntries,
-  initialZipId,
-  onImportZipFile,
-  onCreateSampleZip,
-  onConvertZipToCode,
-  onConvertToHtml,
-  onOpenEntryInEditor,
-  onRunHtml,
-  onDownloadEntry,
-  onToast,
-  onClose,
-}) => {
-  const [selectedZipId, setSelectedZipId] = useState<string>(() => initialZipId || zipEntries[0]?.id || '');
-  const [codeEntry, setCodeEntry] = useState<FileEntry | null>(null);
-  const [codeText, setCodeText] = useState('');
-  const [htmlEntry, setHtmlEntry] = useState<FileEntry | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const zipUploadRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!selectedZipId && zipEntries.length > 0) {
-      setSelectedZipId(zipEntries[0].id);
-    }
-  }, [zipEntries, selectedZipId]);
-
-  const activeZip = zipEntries.find((z) => z.id === selectedZipId) || null;
-
-  const handleStep1ToCode = async (targetZip?: FileEntry | null) => {
-    const zip = targetZip || activeZip;
-    if (!zip) {
-      onToast('Pehle ek .zip file select ya upload karo');
-      return;
-    }
-    setBusy('ZIP ko Code mein convert kar rahe hain…');
-    try {
-      const res = await onConvertZipToCode(zip);
-      if (res.error || !res.entry) {
-        onToast(res.error || 'Conversion fail hua');
-        return;
-      }
-      setCodeEntry(res.entry);
-      setCodeText(res.codeText ?? res.entry.textContent ?? '');
-      setHtmlEntry(null);
-      onToast(`💻 Step 1 Complete: "${res.entry.name}" (${res.fileCount ?? 0} files)`);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const handleStep2ToHtml = async () => {
-    const target = codeEntry || activeZip;
-    if (!target) {
-      onToast('Pehle .zip select karein ya Code generate karein');
-      return;
-    }
-    setBusy('Code ko HTML file mein convert kar rahe hain…');
-    try {
-      const res = await onConvertToHtml(target, codeEntry ? codeText : undefined);
-      if (res.error || !res.entry) {
-        onToast(res.error || 'HTML conversion fail hua');
-        return;
-      }
-      setHtmlEntry(res.entry);
-      onToast(`🌐 Step 2 Complete: "${res.entry.name}" HTML ready ✓`);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  return (
-    <div
-      data-testid="zip-converter-studio"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 8,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: 13 }}>🔄 .ZIP → Code → HTML Converter</div>
-          <div style={{ fontSize: 11, opacity: 0.72 }}>
-            Pehle .zip ko code mein badlein, phir standalone .html banayein
-          </div>
-        </div>
-        <button type="button" className="fm-btn" aria-label="Close ZIP converter" onClick={onClose}>
-          ✕
-        </button>
-      </div>
-
-      {/* Step 1: Pick / Upload .ZIP */}
-      <div style={{ background: '#171717', border: '1px solid #2e2e2e', borderRadius: 4, padding: 8 }}>
-        <div style={{ fontSize: 10, fontWeight: 700, color: '#6cb6ff', marginBottom: 6 }}>
-          STEP 1 · .ZIP File Select Ya Upload Karein
-        </div>
-        <select
-          aria-label="Select ZIP file"
-          value={selectedZipId}
-          onChange={(e) => {
-            setSelectedZipId(e.target.value);
-            setCodeEntry(null);
-            setCodeText('');
-            setHtmlEntry(null);
-          }}
-          style={{
-            width: '100%',
-            background: '#111',
-            color: '#fff',
-            border: '1px solid #3c3c3c',
-            borderRadius: 3,
-            padding: '6px 8px',
-            fontSize: 12,
-            marginBottom: 6,
-          }}
-        >
-          {zipEntries.length === 0 ? (
-            <option value="">Koi .zip file nahi — niche se upload ya sample load karein</option>
-          ) : (
-            zipEntries.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.name} ({formatBytes(z.size)})
-              </option>
-            ))
-          )}
-        </select>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>
-          <button
-            type="button"
-            className="fm-btn"
-            onClick={() => zipUploadRef.current?.click()}
-          >
-            📥 Device .ZIP
-          </button>
-          <button
-            type="button"
-            className="fm-btn"
-            onClick={async () => {
-              const created = await onCreateSampleZip();
-              if (created) {
-                setSelectedZipId(created.id);
-                setCodeEntry(null);
-                setCodeText('');
-                setHtmlEntry(null);
-                onToast(`🗜 "${created.name}" ready ✓`);
-              }
-            }}
-          >
-            ⚡ Sample .ZIP
-          </button>
-          <input
-            ref={zipUploadRef}
-            type="file"
-            accept=".zip,.apk,.jar,.cbz,.vsix,.xpi,.whl,.nupkg,.appx,.msix,.tar,.gz,.tgz,.rar,.7z,application/zip,application/x-zip-compressed,application/gzip,application/octet-stream"
-            style={{ display: 'none' }}
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (!file) return;
-              const imported = await onImportZipFile(file);
-              if (imported) {
-                setSelectedZipId(imported.id);
-                await handleStep1ToCode(imported);
-              }
-            }}
-          />
-        </div>
-
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="fm-btn accent"
-            disabled={!activeZip || Boolean(busy)}
-            onClick={() => handleStep1ToCode()}
-          >
-            💻 1. Convert .ZIP → Code
-          </button>
-          <button
-            type="button"
-            className="fm-btn"
-            disabled={!activeZip || Boolean(busy)}
-            onClick={async () => {
-              if (!activeZip) return;
-              setBusy('Direct HTML ban raha hai…');
-              try {
-                const res = await onConvertToHtml(activeZip);
-                if (res.error || !res.entry) onToast(res.error || 'Fail');
-                else {
-                  setHtmlEntry(res.entry);
-                  onToast(`🌐 "${res.entry.name}" ready ✓`);
-                }
-              } finally {
-                setBusy(null);
-              }
-            }}
-          >
-            ⚡ Direct .ZIP → HTML
-          </button>
-        </div>
-      </div>
-
-      {/* Step 2: Code Bundle Preview & Edit -> Convert to HTML */}
-      <div style={{ background: '#171717', border: '1px solid #2e2e2e', borderRadius: 4, padding: 8 }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 8,
-            marginBottom: 6,
-          }}
-        >
-          <span
-            style={{
-              fontSize: 10,
-              fontWeight: 700,
-              color: '#6cb6ff',
-              minWidth: 0,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            STEP 2 · Converted Code {codeEntry ? `(${codeEntry.name})` : ''}
-          </span>
-          {codeEntry && (
-            <button
-              type="button"
-              className="fm-btn"
-              style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
-              onClick={() => {
-                onClose();
-                onOpenEntryInEditor(codeEntry);
-              }}
-            >
-              ✏ Full Editor
-            </button>
-          )}
-        </div>
-        <textarea
-          aria-label="Converted ZIP code editor"
-          placeholder="Step 1 dabane par yahan .ZIP ka poora editable code aayega..."
-          value={codeText}
-          onChange={(e) => setCodeText(e.target.value)}
-          style={{
-            width: '100%',
-            height: 92,
-            background: '#111',
-            color: '#d6e9ff',
-            border: '1px solid #333',
-            borderRadius: 3,
-            padding: 8,
-            fontSize: 11,
-            lineHeight: 1.4,
-            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-            resize: 'vertical',
-            marginBottom: 6,
-          }}
-        />
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-          <button
-            type="button"
-            className="fm-btn accent"
-            disabled={(!codeEntry && !activeZip) || Boolean(busy)}
-            onClick={handleStep2ToHtml}
-          >
-            🌐 2. Convert Code → HTML
-          </button>
-          {busy && <span style={{ fontSize: 11, opacity: 0.75 }}>{busy}</span>}
-        </div>
-      </div>
-
-      {/* Step 3: Output HTML Result */}
-      {htmlEntry && (
-        <div
-          data-testid="zip-studio-html-result"
-          style={{
-            background: '#13261a',
-            border: '1px solid #2b6e3c',
-            borderRadius: 4,
-            padding: 8,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 6,
-          }}
-        >
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#8ce99a' }}>
-            ✓ HTML File Saved: {htmlEntry.name} ({formatBytes(htmlEntry.size)})
-          </div>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="fm-btn accent"
-              onClick={() => {
-                onClose();
-                onRunHtml(htmlEntry.name, htmlEntry.textContent || '');
-              }}
-            >
-              ▶ Run HTML
-            </button>
-            <button
-              type="button"
-              className="fm-btn"
-              onClick={() => {
-                onClose();
-                onOpenEntryInEditor(htmlEntry);
-              }}
-            >
-              📄 View Code
-            </button>
-            <button
-              type="button"
-              className="fm-btn"
-              onClick={() => onDownloadEntry(htmlEntry)}
-            >
-              ⬇ Download .html
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
   );
 };
 

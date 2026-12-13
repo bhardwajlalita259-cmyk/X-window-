@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#071b19">
+<title>FreePC Cloud — Demo</title>
+<style>
+:root{
+  --bg:#071b19;--panel:#102a27;--panel2:#153632;--line:rgba(184,230,211,.14);
+  --text:#e9fff4;--muted:#a2c1b4;--mint:#8df0c1;--green:#34c98b;--shadow:0 22px 70px rgba(0,0,0,.34)
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 75% 0%,#17463b 0%,transparent 38%),linear-gradient(135deg,#071b19,#0a2420 60%,#071715);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100vh}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.shell{max-width:1180px;margin:auto;padding:22px 28px 60px}
+nav{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:8px 0 24px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.2px;font-size:19px}
+.logo{height:38px;width:38px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#9af4c8,#36bf8b);color:#063527;box-shadow:0 8px 28px #30cb8b35}
+.navright{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#71e6ac;display:inline-block;box-shadow:0 0 13px #71e6ac}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;align-items:center;gap:36px;padding:56px 0 46px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid #70dba54b;background:#14382e;border-radius:99px;padding:8px 13px;color:#aaf4ca;font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+h1{font-size:clamp(42px,6vw,68px);line-height:1.02;letter-spacing:-2.8px;margin:22px 0 18px;max-width:680px}
+h1 span{color:var(--mint)}
+.lead{color:var(--muted);font-size:17px;line-height:1.75;max-width:590px;margin:0 0 28px}
+.actions{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.primary,.secondary{border:0;border-radius:13px;padding:14px 19px;font-weight:800;transition:transform .18s,filter .18s}
+.primary{background:linear-gradient(135deg,#a3f4c9,#4bd79b);color:#063526;box-shadow:0 12px 28px #38cc8d32}
+.secondary{background:#15342e;color:#dffbed;border:1px solid var(--line)}
+.primary:hover,.secondary:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.micro{font-size:12px;color:#89a99a;margin-top:15px}
+.preview-wrap{position:relative}
+.glow{position:absolute;inset:12% 4%;background:#31d38c;filter:blur(85px);opacity:.16}
+.preview{position:relative;border:1px solid #a7e6cc30;border-radius:23px;padding:13px;background:linear-gradient(145deg,#193c34,#0c2420);box-shadow:var(--shadow);transform:rotate(1.3deg)}
+.preview-top{height:31px;display:flex;align-items:center;gap:6px;padding:0 8px;color:#9bbcaf;font-size:11px}
+.dot{height:7px;width:7px;border-radius:50%;background:#5e9079}
+.preview-screen{border-radius:14px;min-height:280px;background:linear-gradient(135deg,#17483b,#0d2c25);padding:19px;position:relative;overflow:hidden}
+.screen-sky{position:absolute;inset:0;background:radial-gradient(circle at 75% 18%,#64dca14c,transparent 27%),linear-gradient(150deg,transparent 40%,#0a211e 40%)}
+.desktop-icons{position:relative;display:grid;grid-template-columns:repeat(3,62px);gap:19px 13px;z-index:1}
+.desk-icon{font-size:25px;text-align:center}
+.desk-icon small{display:block;font-size:10px;color:#dbf8e8;margin-top:6px}
+.mock-window{position:absolute;z-index:2;left:31%;top:27%;width:59%;height:52%;background:#ecfff4;border-radius:11px;box-shadow:0 12px 32px #03140f75;color:#18382d;overflow:hidden}
+.mock-head{height:28px;background:#d7f3e4;display:flex;align-items:center;gap:5px;padding:0 9px}
+.mock-head i{height:6px;width:6px;border-radius:50%;background:#86bda0}
+.mock-body{padding:14px}
+.mock-line{height:7px;background:#c2e7d2;border-radius:5px;margin:9px 0;width:75%}
+.mock-line.short{width:45%}
+.mock-card{height:48px;border:1px solid #ccebd9;border-radius:7px;margin-top:12px}
+.taskbar{position:absolute;bottom:0;left:0;right:0;height:36px;background:#09241edb;display:flex;align-items:center;justify-content:space-between;padding:0 13px;color:#c8f7dd;font-size:11px;z-index:3}
+.section{margin-top:46px}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:18px}
+h2{font-size:25px;letter-spacing:-.6px;margin:0 0 7px}
+.section-head p{margin:0;color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.feature{padding:21px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#112d28,#0d2521)}
+.feature-icon{height:39px;width:39px;border-radius:12px;background:#1d4839;display:grid;place-items:center;font-size:19px;margin-bottom:15px}
+.feature h3{margin:0 0 8px;font-size:16px}
+.feature p{margin:0;color:var(--muted);font-size:13px;line-height:1.65}
+.notice{margin-top:28px;border:1px solid #d8b66f44;background:#4a39201f;border-radius:15px;padding:17px 19px;color:#e7d7ae;font-size:13px;line-height:1.65}
+.notice strong{color:#ffe9b5}
+footer{margin-top:36px;color:#78988a;font-size:12px;text-align:center}
+.hidden{display:none!important}
+
+/* Demo desktop */
+#desktopApp{position:fixed;inset:0;z-index:20;background:#0c3028;color:#f0fff7;overflow:hidden}
+.desktop-wall{position:absolute;inset:0;background:radial-gradient(circle at 74% 20%,#79e7ad45,transparent 24%),linear-gradient(145deg,#1a654d,#0d392f 58%,#09261f)}
+.desktop-wall:after{content:"";position:absolute;inset:30% -10% -34% 30%;background:linear-gradient(140deg,#287a5a,#0a2c24);clip-path:polygon(0 40%,25% 0,100% 45%,100% 100%,0 100%);opacity:.8}
+.desktop-label{position:absolute;top:24px;left:27px;font-size:14px;font-weight:700;z-index:2}
+.desktop-shortcuts{position:absolute;top:76px;left:22px;display:grid;gap:16px;z-index:2}
+.shortcut{width:76px;border:0;background:transparent;color:white;text-align:center;padding:8px 4px;border-radius:10px}
+.shortcut:hover{background:#ffffff20}
+.shortcut span{display:block;font-size:27px;margin-bottom:5px}
+.shortcut small{font-size:11px;text-shadow:0 1px 4px #000}
+.window{position:absolute;z-index:4;left:50%;top:48%;transform:translate(-50%,-50%);width:min(700px,calc(100% - 30px));height:min(440px,calc(100% - 110px));background:#f0faf4;color:#18362c;border-radius:14px;box-shadow:0 20px 70px #00130e85;overflow:hidden;display:flex;flex-direction:column}
+.window-bar{height:43px;flex-shrink:0;background:#dcefe3;display:flex;align-items:center;justify-content:space-between;padding:0 13px;font-weight:700;font-size:13px}
+.window-title{display:flex;align-items:center;gap:9px}
+.window-controls{display:flex;gap:7px}
+.window-controls button{height:25px;width:28px;border:0;border-radius:6px;background:#c6e5d2;color:#214735}
+.window-controls button:last-child{background:#e9b7ac;color:#6c2c26}
+.window-content{padding:18px;overflow:auto;flex:1;font-size:13px}
+.file-row{display:flex;align-items:center;gap:12px;padding:12px 8px;border-bottom:1px solid #dcece2}
+.file-row span{font-size:22px}
+.file-row small{display:block;color:#6b8e7c;margin-top:3px}
+.browser-bar{display:flex;gap:8px;background:white;border:1px solid #d2e8da;border-radius:8px;padding:8px;margin-bottom:15px}
+.browser-bar input{border:0;outline:0;flex:1;min-width:0;color:#254b38}
+.browser-bar button,.demo-action{border:0;border-radius:7px;background:#237b56;color:white;padding:7px 12px}
+.fake-page{background:white;border:1px solid #dcece2;border-radius:10px;padding:20px;min-height:190px}
+.fake-page h2{font-size:23px;color:#176443}
+.fake-page p{color:#658171;line-height:1.6}
+.settings-row{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #dcece2}
+.toggle{border:0;border-radius:20px;padding:6px 12px;background:#c9e8d5;color:#205238}
+.taskbar-live{position:absolute;z-index:7;left:0;right:0;bottom:0;height:52px;background:#09241edb;backdrop-filter:blur(15px);display:flex;align-items:center;justify-content:space-between;padding:0 15px}
+.task-left{display:flex;align-items:center;gap:9px}
+.start-btn{border:0;border-radius:10px;background:#b2f4cf;color:#12442e;padding:8px 13px;font-weight:800}
+.task-app{border:0;background:#ffffff16;color:white;border-radius:8px;padding:8px 11px}
+.task-time{font-size:12px;color:#d5f5e2}
+.demo-exit{position:absolute;z-index:8;right:15px;top:15px;border:1px solid #ffffff43;background:#09241eaa;color:#fff;border-radius:9px;padding:9px 12px}
+.toast{position:absolute;z-index:9;bottom:66px;left:50%;transform:translateX(-50%);background:#effff5;color:#143d2a;padding:10px 15px;border-radius:9px;font-size:12px;box-shadow:0 8px 28px #00130e60;white-space:nowrap}
+@media(max-width:800px){.hero{grid-template-columns:1fr;padding-top:28px}.preview-wrap{max-width:570px;margin:10px auto 0;width:100%}.grid{grid-template-columns:1fr}.shell{padding:16px 18px 40px}.section-head{align-items:start;flex-direction:column}}
+@media(max-width:460px){h1{letter-spacing:-1.7px}.lead{font-size:15px}.navright{font-size:11px}.preview-screen{min-height:240px}.window{height:calc(100% - 112px)}.task-app{padding:8px}.taskbar-live{padding:0 8px}.task-time{font-size:10px}}
+</style>
+</head>
+<body>
+<div id="landing" class="shell">
+  <nav>
+    <div class="brand"><div class="logo">☁</div><span>FreePC Cloud</span></div>
+    <div class="navright"><span class="status-dot"></span> Demo environment <span>·</span> No sign-up</div>
+  </nav>
+
+  <main>
+    <section class="hero">
+      <div>
+        <div class="eyebrow">☁ Cloud desktop concept</div>
+        <h1>A desktop feel.<br><span>Right in your browser.</span></h1>
+        <p class="lead">Explore a simple cloud-desktop-style workspace from your phone, tablet, or computer. Launch the interactive demo and try its sample apps.</p>
+        <div class="actions">
+          <button class="primary" id="launch">▶ Launch demo desktop</button>
+          <button class="secondary" id="learn">How it works ↓</button>
+        </div>
+        <div class="micro">This is a visual demo. It does not connect to a remote Windows or Linux PC.</div>
+      </div>
+      <div class="preview-wrap" aria-label="Illustration of a desktop workspace">
+        <div class="glow"></div>
+        <div class="preview">
+          <div class="preview-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span style="margin-left:7px">FreePC workspace</span></div>
+          <div class="preview-screen">
+            <div class="screen-sky"></div>
+            <div class="desktop-icons">
+              <div class="desk-icon">📁<small>Files</small></div><div class="desk-icon">🌐<small>Browser</small></div><div class="desk-icon">⚙️<small>Settings</small></div>
+              <div class="desk-icon">📝<small>Notes</small></div><div class="desk-icon">🖼️<small>Gallery</small></div><div class="desk-icon">🗑️<small>Trash</small></div>
+            </div>
+            <div class="mock-window"><div class="mock-head"><i></i><i></i><i></i></div><div class="mock-body"><b style="font-size:12px">Welcome back</b><div class="mock-line"></div><div class="mock-line short"></div><div class="mock-card"></div></div></div>
+            <div class="taskbar"><span>☁ FreePC</span><span>◉ &nbsp; 7:30 PM</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="section-head"><div><h2>What you can try</h2><p>A small interactive preview of a desktop-style interface.</p></div></div>
+      <div class="grid">
+        <article class="feature"><div class="feature-icon">📁</div><h3>Sample file manager</h3><p>Open a sample folder view and browse demo files. Nothing is uploaded or saved to a server.</p></article>
+        <article class="feature"><div class="feature-icon">🌐</div><h3>Browser mock-up</h3><p>Try the sample address bar. It displays a local demo page and does not browse the internet.</p></article>
+        <article class="feature"><div class="feature-icon">⚙️</div><h3>Workspace settings</h3><p>View a few visual settings for the demo desktop. Changes are only part of this page.</p></article>
+      </div>
+    </section>
+
+    <div class="notice"><strong>Important:</strong> FreePC Cloud is currently a front-end demonstration, not a real cloud computer. It does not provide remote CPU, RAM, storage, Windows, Linux, internet access, or permanent hosting. A real cloud PC needs servers and ongoing operating costs. Do not enter passwords or private information here.</div>
+  </main>
+  <footer>FreePC Cloud · Browser-based interface demo</footer>
+</div>
+
+<div id="desktopApp" class="hidden">
+  <div class="desktop-wall"></div>
+  <div class="desktop-label">☁ FreePC Cloud · Demo Desktop</div>
+  <div class="desktop-shortcuts">
+    <button class="shortcut" data-app="files"><span>📁</span><small>My Files</small></button>
+    <button class="shortcut" data-app="browser"><span>🌐</span><small>Browser</small></button>
+    <button class="shortcut" data-app="settings"><span>⚙️</span><small>Settings</small></button>
+    <button class="shortcut" data-app="notes"><span>📝</span><small>Notes</small></button>
+  </div>
+  <button class="demo-exit" id="exit">✕ Exit demo</button>
+  <section class="window hidden" id="appWindow" aria-live="polite">
+    <div class="window-bar"><div class="window-title"><span id="appEmoji">📁</span><span id="appTitle">My Files</span></div><div class="window-controls"><button id="minimize" aria-label="Minimize">—</button><button id="close" aria-label="Close">✕</button></div></div>
+    <div class="window-content" id="appContent"></div>
+  </section>
+  <div class="taskbar-live">
+    <div class="task-left"><button class="start-btn" id="start">☁ Start</button><button class="task-app" data-app="files">📁</button><button class="task-app" data-app="browser">🌐</button><button class="task-app" data-app="settings">⚙️</button></div>
+    <div class="task-time"><span id="clock">--:--</span> &nbsp; · &nbsp; Demo mode</div>
+  </div>
+  <div id="toast" class="toast hidden" role="status"></div>
+</div>
+
+<script>
+const landing=document.getElementById('landing');
+const desktop=document.getElementById('desktopApp');
+const win=document.getElementById('appWindow');
+const title=document.getElementById('appTitle');
+const emoji=document.getElementById('appEmoji');
+const content=document.getElementById('appContent');
+const toastEl=document.getElementById('toast');
+let toastTimer;
+function toast(message){
+  toastEl.textContent=message;toastEl.classList.remove('hidden');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.add('hidden'),2300);
+}
+function launch(){landing.classList.add('hidden');desktop.classList.remove('hidden');openApp('files');}
+function exitDemo(){desktop.classList.add('hidden');landing.classList.remove('hidden');win.classList.add('hidden');}
+function openApp(name){
+  win.classList.remove('hidden');
+  const apps={
+    files:{title:'My Files',emoji:'📁',html:`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>📂 Home</b><span style="color:#6b8e7c">4 items</span></div>
+      <div class="file-row"><span>📁</span><div><b>Documents</b><small>Folder · Sample content</small></div></div>
+      <div class="file-row"><span>🖼️</span><div><b>Pictures</b><small>Folder · Sample content</small></div></div>
+      <div class="file-row"><span>📄</span><div><b>Welcome.txt</b><small>Text document · Demo file</small></div></div>
+      <div class="file-row"><span>🎵</span><div><b>Sample-audio.mp3</b><small>Audio file · Not playable</small></div></div>
+      <p style="color:#6b8e7c;margin-top:18px">These are example items only. This demo does not store or upload files.</p>`},
+    browser:{title:'Demo Browser',emoji:'🌐',html:`
+      <form class="browser-bar" id="addressForm"><input id="address" value="freepc://welcome" aria-label="Demo address"><button type="submit">Go</button></form>
+      <div class="fake-page"><div style="font-size:12px;color:#71917f">FREEPC DEMO PAGE</div><h2>Welcome to your sample browser</h2><p>This is a local mock browser window inside the FreePC Cloud demo. It does not connect to websites or the internet.</p><button class="demo-action" id="browserInfo">Show demo info</button><p id="browserMessage" style="font-size:12px"></p></div>`},
+    settings:{title:'Settings',emoji:'⚙️',html:`
+      <h3 style="margin-top:0">Workspace settings</h3>
+      <div class="settings-row"><span>Demo sound effects</span><button class="toggle" data-toggle>Off</button></div>
+      <div class="settings-row"><span>Theme</span><b>Forest green</b></div>
+      <div class="settings-row"><span>Display mode</span><b>Responsive</b></div>
+      <p style="color:#6b8e7c;margin-top:18px">Settings are visual examples and are not saved.</p>`},
+    notes:{title:'Quick Notes',emoji:'📝',html:`
+      <h3 style="margin-top:0">A note for this session</h3>
+      <textarea id="noteText" style="width:100%;height:190px;border:1px solid #cfe5d7;border-radius:9px;padding:12px;font:inherit;resize:vertical" placeholder="Write a temporary note..."></textarea>
+      <p style="color:#6b8e7c">This note stays only while this page remains open. Do not type private information.</p>`}
+  };
+  const app=apps[name]||apps.files;
+  title.textContent=app.title;emoji.textContent=app.emoji;content.innerHTML=app.html;
+  const form=document.getElementById('addressForm');
+  if(form)form.addEventListener('submit',e=>{e.preventDefault();const val=document.getElementById('address').value;document.getElementById('browserMessage').textContent='Demo only: “'+val+'” was not opened on the internet.';});
+  const info=document.getElementById('browserInfo');
+  if(info)info.addEventListener('click',()=>document.getElementById('browserMessage').textContent='FreePC Cloud is a simulated interface, not a remote computer.');
+  content.querySelectorAll('[data-toggle]').forEach(btn=>btn.addEventListener('click',()=>{btn.textContent=btn.textContent==='Off'?'On':'Off';toast('Visual setting changed for this demo.');}));
+}
+document.getElementById('launch').addEventListener('click',launch);
+document.getElementById('learn').addEventListener('click',()=>document.getElementById('how').scrollIntoView({behavior:'smooth'}));
+document.getElementById('exit').addEventListener('click',exitDemo);
+document.getElementById('close').addEventListener('click',()=>win.classList.add('hidden'));
+document.getElementById('minimize').addEventListener('click',()=>win.classList.add('hidden'));
+document.getElementById('start').addEventListener('click',()=>{win.classList.toggle('hidden');if(!win.classList.contains('hidden'))openApp('files');});
+document.querySelectorAll('[data-app]').forEach(btn=>btn.addEventListener('click',()=>openApp(btn.dataset.app)));
+function updateClock(){document.getElementById('clock').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});}
+updateClock();setInterval(updateClock,30000);
+</script>
+</body>
+</html>

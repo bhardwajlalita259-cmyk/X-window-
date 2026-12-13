@@ -61,15 +61,31 @@ export const ClockApp: React.FC<{
           </button>
         }
       />
-      <div className="appbody pad" style={{ textAlign: 'center', paddingTop: 42 }}>
-        <div style={{ fontSize: 44, fontWeight: 200 }} data-testid="clockapp-time">
+      <div className="appbody pad" style={{ textAlign: 'center', paddingTop: 22 }}>
+        <div className="fpc-subbar" style={{ textAlign: 'left' }}>
+          <b style={{ fontSize: 13 }}>Local Time &amp; Stopwatch</b>
+          <button type="button" className="getbtn" onClick={onToggle24Hour}>
+            Format: {use24Hour ? '24h' : '12h'}
+          </button>
+        </div>
+        <div style={{ fontSize: 44, fontWeight: 200, marginTop: 12 }} data-testid="clockapp-time">
           {timeSeconds}
         </div>
-        <div style={{ opacity: 0.75, marginTop: 8 }}>{fullDate}</div>
-        <div style={{ opacity: 0.55, marginTop: 4, fontSize: 11 }}>{tz}</div>
+        <div style={{ opacity: 0.78, marginTop: 8 }}>{fullDate}</div>
+        <div style={{ opacity: 0.62, marginTop: 4, fontSize: 11 }}>{tz}</div>
 
-        <div style={{ marginTop: 34, background: '#262626', borderRadius: 6, padding: 14 }}>
-          <div style={{ fontSize: 11, opacity: 0.7, marginBottom: 6 }}>STOPWATCH</div>
+        <div
+          style={{
+            marginTop: 28,
+            background: 'var(--app-surface, #ffffff)',
+            border: '1px solid var(--app-border-soft, #dcece2)',
+            borderRadius: 10,
+            padding: 16,
+          }}
+        >
+          <div style={{ fontSize: 11, color: 'var(--app-muted, #658171)', marginBottom: 6, fontWeight: 700 }}>
+            STOPWATCH
+          </div>
           <div style={{ fontSize: 28, fontVariantNumeric: 'tabular-nums', fontWeight: 300 }}>
             {swLabel}
           </div>
@@ -84,7 +100,7 @@ export const ClockApp: React.FC<{
             <button
               type="button"
               className="getbtn"
-              style={{ background: '#444' }}
+              style={{ background: 'var(--app-surface-3, #c9e8d5)', color: '#205238' }}
               onClick={() => {
                 setSwRunning(false);
                 setSwMs(0);
@@ -151,8 +167,8 @@ export const WeatherApp: React.FC<{
           </div>
         }
       />
-      <div className="appbody pad" style={{ textAlign: 'center', paddingTop: 18 }}>
-        <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+      <div className="appbody pad" style={{ textAlign: 'center', paddingTop: 16 }}>
+        <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
           <input
             type="search"
             aria-label="Search city"
@@ -164,17 +180,36 @@ export const WeatherApp: React.FC<{
             }}
             style={{
               flex: 1,
-              background: '#262626',
-              border: '1px solid #383838',
-              borderRadius: 4,
-              color: '#fff',
-              padding: '6px 10px',
+              minWidth: 160,
+              background: 'var(--app-surface, #ffffff)',
+              border: '1px solid var(--app-border, #cfe5d7)',
+              borderRadius: 8,
+              color: 'var(--app-text, #18362c)',
+              padding: '7px 10px',
               fontSize: 12,
               outline: 'none',
             }}
           />
           <button type="button" className="getbtn" onClick={handleCitySearch}>
             {searching ? '…' : 'Search'}
+          </button>
+          <button
+            type="button"
+            className="getbtn"
+            style={{ background: 'var(--app-surface-3, #c9e8d5)', color: '#205238' }}
+            onClick={onUseGps}
+            title="Use GPS location"
+          >
+            📍 GPS
+          </button>
+          <button
+            type="button"
+            className="getbtn"
+            style={{ background: 'var(--app-surface-3, #c9e8d5)', color: '#205238' }}
+            onClick={onRefresh}
+            title="Refresh weather"
+          >
+            {loading ? '…' : '↻'}
           </button>
         </div>
 
@@ -208,16 +243,25 @@ export const WeatherApp: React.FC<{
           {weather.condition} · {weather.city}
           {weather.region ? `, ${weather.region}` : ''}
         </div>
-        <div style={{ fontSize: 11, opacity: 0.65, marginBottom: 20 }}>
+        <div style={{ fontSize: 11, color: 'var(--app-muted, #658171)', marginBottom: 20 }}>
           💧 Humidity {weather.humidity}% · 💨 Wind {weather.windKmh} km/h
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-around', background: '#262626', borderRadius: 6, padding: '12px 6px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-around',
+            background: 'var(--app-surface, #ffffff)',
+            border: '1px solid var(--app-border-soft, #dcece2)',
+            borderRadius: 10,
+            padding: '12px 6px',
+          }}
+        >
           {weather.forecast.map((d) => (
             <div key={d.day}>
-              <div style={{ fontSize: 11, opacity: 0.75 }}>{d.day}</div>
+              <div style={{ fontSize: 11, color: 'var(--app-muted, #658171)' }}>{d.day}</div>
               <div style={{ fontSize: 18, margin: '4px 0' }}>{d.icon}</div>
-              <b>{d.maxTemp}°</b> <span style={{ opacity: 0.6, fontSize: 11 }}>{d.minTemp}°</span>
+              <b>{d.maxTemp}°</b> <span style={{ opacity: 0.65, fontSize: 11 }}>{d.minTemp}°</span>
             </div>
           ))}
         </div>
@@ -375,14 +419,31 @@ export const NotesApp: React.FC<{
           </button>
         }
       />
-      <div className="appbody pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="appbody pad" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="fpc-subbar" style={{ marginBottom: 2 }}>
+          <span style={{ fontWeight: 700, fontSize: 14 }}>Quick Notes</span>
+          <button
+            type="button"
+            className="getbtn"
+            onClick={() => {
+              const name = `Note_${new Date().toISOString().slice(0, 10)}.txt`;
+              onSaveToFiles(name, note);
+              onToast(`Documents/${name} saved ✓`);
+            }}
+          >
+            Save to Files
+          </button>
+        </div>
         <textarea
           aria-label="Notes editor"
-          placeholder="Write something… (auto-saved)"
+          placeholder="Write a note… (auto-saved locally)"
           value={note}
           onChange={(e) => handleChange(e.target.value)}
           style={{ flex: 1, height: 'auto' }}
         />
+        <p style={{ color: 'var(--app-muted, #6b8e7c)', fontSize: 12, margin: 0 }}>
+          Saved locally in browser storage. Click Save to Files to store a .txt copy in Documents.
+        </p>
       </div>
     </div>
   );
@@ -447,7 +508,7 @@ export const PhotosApp: React.FC<{
                   type="button"
                   title={img.name}
                   onClick={() => onOpenInFiles(img)}
-                  style={{ background: '#262626' }}
+                  style={{ background: 'var(--app-surface-2, #e4f3eb)', border: '1px solid var(--app-border-soft, #dcece2)' }}
                 >
                   {previews[img.id] ? (
                     <img
@@ -456,7 +517,7 @@ export const PhotosApp: React.FC<{
                       style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                     />
                   ) : (
-                    <span style={{ fontSize: 10, color: '#ccc' }}>{img.name}</span>
+                    <span style={{ fontSize: 10, color: 'var(--app-muted, #658171)' }}>{img.name}</span>
                   )}
                 </button>
               ))}
@@ -532,7 +593,41 @@ export const AppRunnerApp: React.FC<{
           ) : undefined
         }
       />
-      <div className="appbody" style={{ display: 'flex', flexDirection: 'column', background: '#111' }}>
+      <div className="appbody" style={{ display: 'flex', flexDirection: 'column', background: 'var(--app-bg, #f0faf4)' }}>
+        {app && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '6px 12px',
+              background: 'var(--app-surface-2, #e4f3eb)',
+              borderBottom: '1px solid var(--app-border, #cfe5d7)',
+              fontSize: 12,
+            }}
+          >
+            <b>{app.name}</b>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                className="getbtn"
+                style={{ fontSize: 11, padding: '4px 9px' }}
+                onClick={() => setReloadKey((k) => k + 1)}
+                title="Reload app"
+              >
+                ↻ Reload
+              </button>
+              <button
+                type="button"
+                className="getbtn"
+                style={{ background: '#b43d32', fontSize: 11, padding: '4px 9px' }}
+                onClick={() => onUninstall(app.id)}
+              >
+                🗑 Uninstall
+              </button>
+            </div>
+          </div>
+        )}
         {!app ? (
           <div className="appbody pad" style={{ opacity: 0.7 }}>
             Koi app selected nahi hai.

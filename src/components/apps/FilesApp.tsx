@@ -31,19 +31,17 @@ import {
 import {
   type ZipItemSummary,
   computeStorageBreakdown,
-  createSampleProjectZipBytes,
   detectSoftwarePackageMeta,
   extractSingleZipEntry,
   getAllNonTrashedFiles,
   getFileVisualBadge,
   inspectZipBytes,
   isArchiveName,
-  isCodeBundleText,
   isInstallableEntry,
   matchesFileCategory,
 } from '../../utils/archiveAndApps';
 import { AppHeader } from './StandardApps';
-import { FileInspectorPanel, FileTileIcon, StorageAnalyzerView, ZipConverterStudio } from './FilesSubViews';
+import { FileInspectorPanel, FileTileIcon, StorageAnalyzerView } from './FilesSubViews';
 
 interface FilesAppProps {
   open: boolean;
@@ -74,13 +72,6 @@ interface FilesAppProps {
     entry: FileEntry,
     targetParentId: string
   ) => Promise<{ error?: string; folderId?: string; folderName?: string; fileCount?: number }>;
-  onConvertArchiveToCode: (
-    entry: FileEntry
-  ) => Promise<{ error?: string; entry?: FileEntry; fileCount?: number; codeText?: string }>;
-  onConvertToHtml: (
-    entry: FileEntry,
-    overrideText?: string
-  ) => Promise<{ error?: string; entry?: FileEntry; mode?: 'web-app' | 'source-viewer' }>;
   onInstallAppFromEntry: (
     entry: FileEntry
   ) => Promise<{ error?: string; appName?: string; appId?: string }>;
@@ -113,7 +104,6 @@ type ModalState =
   | { type: 'confirmDelete'; entry: FileEntry; permanent: boolean }
   | { type: 'info'; entry: FileEntry }
   | { type: 'archive'; entryIds: string[]; value: string }
-  | { type: 'zipStudio'; preselectZipId?: string }
   | { type: 'phoneAccess'; reason: 'iframe' | 'unsupported' }
   | { type: 'actions'; entry: FileEntry }
   | { type: 'diskActions'; node: DiskNode }
@@ -164,8 +154,6 @@ export const FilesApp: React.FC<FilesAppProps> = ({
   onLoadRawBytes,
   onCreateArchive,
   onExtractArchive,
-  onConvertArchiveToCode,
-  onConvertToHtml,
   onInstallAppFromEntry,
   onInstallAppFromDiskFile,
   onLaunchInstalledApp,
@@ -661,40 +649,6 @@ export const FilesApp: React.FC<FilesAppProps> = ({
     }
   };
 
-  const triggerConvertArchiveToCode = async (entry: FileEntry) => {
-    setBusyMsg('ZIP code mein convert ho raha hai…');
-    try {
-      const res = await onConvertArchiveToCode(entry);
-      if (res.error) {
-        onToast(res.error);
-      } else if (res.entry) {
-        onToast(`💻 "${res.entry.name}" (${res.fileCount ?? 0} files) ban gaya ✓`);
-        setOpenFileId(res.entry.id);
-      }
-    } finally {
-      setBusyMsg(null);
-    }
-  };
-
-  const triggerConvertToHtml = async (entry: FileEntry, overrideText?: string) => {
-    setBusyMsg('HTML file ban rahi hai…');
-    try {
-      if (openEntry && openEntry.id === entry.id && overrideText !== undefined && editorDirty) {
-        onUpdateText(entry.id, overrideText);
-        setEditorDirty(false);
-      }
-      const res = await onConvertToHtml(entry, overrideText);
-      if (res.error) {
-        onToast(res.error);
-      } else if (res.entry) {
-        onToast(`🌐 "${res.entry.name}" HTML file ban gayi ✓`);
-        setOpenFileId(res.entry.id);
-      }
-    } finally {
-      setBusyMsg(null);
-    }
-  };
-
   const triggerInstallEntry = async (entry: FileEntry) => {
     const entryToInstall =
       openEntry && openEntry.id === entry.id && isTextMime(entry.mimeType, entry.name)
@@ -803,65 +757,18 @@ export const FilesApp: React.FC<FilesAppProps> = ({
           </button>
         )}
         {isArchiveName(en.name, en.mimeType) && (
-          <>
-            <button
-              type="button"
-              className="fm-btn accent"
-              style={{ justifyContent: 'center', padding: '8px 10px' }}
-              onClick={() => {
-                setModal(null);
-                triggerExtractArchive(en, en.parentId || cwdId);
-              }}
-            >
-              📂 Extract
-            </button>
-            <button
-              type="button"
-              className="fm-btn accent"
-              style={{ justifyContent: 'center', padding: '8px 10px' }}
-              onClick={() => {
-                setModal(null);
-                triggerConvertArchiveToCode(en);
-              }}
-            >
-              💻 ZIP → Code
-            </button>
-            <button
-              type="button"
-              className="fm-btn accent"
-              style={{ justifyContent: 'center', padding: '8px 10px' }}
-              onClick={() => {
-                setModal(null);
-                triggerConvertToHtml(en);
-              }}
-            >
-              🌐 ZIP → HTML
-            </button>
-            <button
-              type="button"
-              className="fm-btn"
-              style={{ justifyContent: 'center', padding: '8px 10px' }}
-              onClick={() => setModal({ type: 'zipStudio', preselectZipId: en.id })}
-            >
-              🔄 ZIP Studio
-            </button>
-          </>
+          <button
+            type="button"
+            className="fm-btn accent"
+            style={{ justifyContent: 'center', padding: '8px 10px', gridColumn: 'span 2' }}
+            onClick={() => {
+              setModal(null);
+              triggerExtractArchive(en, en.parentId || cwdId);
+            }}
+          >
+            📂 Extract
+          </button>
         )}
-        {en.type === 'file' &&
-          !isArchiveName(en.name, en.mimeType) &&
-          (isCodeBundleText(en.textContent) || (isTextMime(en.mimeType, en.name) && !/\.html?$/i.test(en.name))) && (
-            <button
-              type="button"
-              className="fm-btn accent"
-              style={{ justifyContent: 'center', padding: '8px 10px', gridColumn: 'span 2' }}
-              onClick={() => {
-                setModal(null);
-                triggerConvertToHtml(en);
-              }}
-            >
-              🌐 Code → HTML
-            </button>
-          )}
         {en.type === 'file' && /\.html?$/i.test(en.name) && (
           <button
             type="button"
@@ -975,8 +882,9 @@ export const FilesApp: React.FC<FilesAppProps> = ({
           type="button"
           className="fm-btn"
           style={{
-            background: '#a12',
-            borderColor: '#a12',
+            background: '#c0392b',
+            borderColor: '#c0392b',
+            color: '#fff',
             justifyContent: 'center',
             padding: '8px 10px',
           }}
@@ -1059,8 +967,9 @@ export const FilesApp: React.FC<FilesAppProps> = ({
             style={{
               position: 'absolute',
               inset: 0,
-              background: 'rgba(0,120,215,0.28)',
-              border: '2px dashed #fff',
+              background: 'rgba(35,123,86,0.2)',
+              border: '2px dashed var(--app-accent, #237b56)',
+              color: 'var(--app-text, #18362c)',
               zIndex: 40,
               display: 'flex',
               alignItems: 'center',
@@ -1070,7 +979,7 @@ export const FilesApp: React.FC<FilesAppProps> = ({
               pointerEvents: 'none',
             }}
           >
-            Drop files here to save in WinMobile 📥
+            Drop files here to save in FreePC 📥
           </div>
         )}
 
@@ -1079,7 +988,8 @@ export const FilesApp: React.FC<FilesAppProps> = ({
             style={{
               position: 'absolute',
               inset: 0,
-              background: 'rgba(0,0,0,0.65)',
+              background: 'rgba(7,27,25,0.68)',
+              color: '#fff',
               zIndex: 55,
               display: 'flex',
               alignItems: 'center',
@@ -1100,36 +1010,13 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                 ← List
               </button>
               {isArchiveName(openEntry.name, openEntry.mimeType) && (
-                <>
-                  <button
-                    type="button"
-                    className="fm-btn accent"
-                    onClick={() => triggerExtractArchive(openEntry, openEntry.parentId || cwdId)}
-                  >
-                    📂 Extract
-                  </button>
-                  <button
-                    type="button"
-                    className="fm-btn accent"
-                    onClick={() => triggerConvertArchiveToCode(openEntry)}
-                  >
-                    💻 ZIP → Code
-                  </button>
-                  <button
-                    type="button"
-                    className="fm-btn accent"
-                    onClick={() => triggerConvertToHtml(openEntry)}
-                  >
-                    🌐 ZIP → HTML
-                  </button>
-                  <button
-                    type="button"
-                    className="fm-btn"
-                    onClick={() => setModal({ type: 'zipStudio', preselectZipId: openEntry.id })}
-                  >
-                    🔄 Studio
-                  </button>
-                </>
+                <button
+                  type="button"
+                  className="fm-btn accent"
+                  onClick={() => triggerExtractArchive(openEntry, openEntry.parentId || cwdId)}
+                >
+                  📂 Extract
+                </button>
               )}
               {isInstallableEntry(openEntry) && (
                 <button
@@ -1168,15 +1055,6 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                     📋 Copy
                   </button>
                 </>
-              )}
-              {isTextMime(openEntry.mimeType, openEntry.name) && !/\.html?$/i.test(openEntry.name) && (
-                <button
-                  type="button"
-                  className="fm-btn accent"
-                  onClick={() => triggerConvertToHtml(openEntry, editorText)}
-                >
-                  🌐 Code → HTML
-                </button>
               )}
               {isImageMime(openEntry.mimeType) && (
                 <button
@@ -1235,7 +1113,7 @@ export const FilesApp: React.FC<FilesAppProps> = ({
               <button
                 type="button"
                 className="fm-btn"
-                style={{ background: '#a12', borderColor: '#a12' }}
+                style={{ background: '#c0392b', borderColor: '#c0392b', color: '#fff' }}
                 onClick={() => setModal({ type: 'confirmDelete', entry: openEntry, permanent: false })}
               >
                 🗑
@@ -1245,8 +1123,8 @@ export const FilesApp: React.FC<FilesAppProps> = ({
             <div
               style={{
                 padding: '6px 10px',
-                background: '#1c1c1c',
-                borderBottom: '1px solid #282828',
+                background: 'var(--app-surface-2, #e4f3eb)',
+                borderBottom: '1px solid var(--app-border-soft, #dcece2)',
                 fontSize: 11,
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -1273,41 +1151,6 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                   </div>
                 ) : archivePreview ? (
                   <>
-                    <div
-                      style={{
-                        background: '#192533',
-                        border: '1px solid #2b4560',
-                        borderRadius: 4,
-                        padding: '8px 10px',
-                        marginBottom: 8,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 8,
-                        flexWrap: 'wrap',
-                        fontSize: 11,
-                      }}
-                    >
-                      <span>
-                        <b>ZIP → Code → HTML:</b> Pehle code mein badlein, edit karein, phir .html banayein
-                      </span>
-                      <div style={{ display: 'flex', gap: 4 }}>
-                        <button
-                          type="button"
-                          className="fm-btn accent"
-                          onClick={() => triggerConvertArchiveToCode(openEntry)}
-                        >
-                          💻 1. ZIP → Code
-                        </button>
-                        <button
-                          type="button"
-                          className="fm-btn"
-                          onClick={() => triggerConvertToHtml(openEntry)}
-                        >
-                          🌐 2. ZIP → HTML
-                        </button>
-                      </div>
-                    </div>
                     <div style={{ fontSize: 11, opacity: 0.75, marginBottom: 8, fontVariantNumeric: 'tabular-nums' }}>
                       🗜 {archivePreview.items.length} entries inside archive · Total uncompressed:{' '}
                       {formatBytes(archivePreview.items.reduce((s, it) => s + it.size, 0))}
@@ -1384,7 +1227,7 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                 </div>
               </>
             ) : isImageMime(openEntry.mimeType) ? (
-              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, background: '#111', overflow: 'auto' }}>
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, background: 'var(--app-surface-2, #e4f3eb)', overflow: 'auto' }}>
                 {previewUrl ? (
                   <img src={previewUrl} alt={openEntry.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 4 }} />
                 ) : (
@@ -1412,7 +1255,7 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                 <FileTileIcon entry={openEntry} size="lg" />
                 <div style={{ fontWeight: 600 }}>{openEntry.name}</div>
                 {isInstallableEntry(openEntry) && (
-                  <div style={{ fontSize: 12, color: '#6cb6ff', fontWeight: 600 }}>
+                  <div style={{ fontSize: 12, color: 'var(--app-accent, #237b56)', fontWeight: 600 }}>
                     {detectSoftwarePackageMeta(openEntry.name).badge} · {detectSoftwarePackageMeta(openEntry.name).format}
                   </div>
                 )}
@@ -1490,7 +1333,7 @@ export const FilesApp: React.FC<FilesAppProps> = ({
               <button
                 type="button"
                 className="fm-btn"
-                style={{ background: '#a12', borderColor: '#a12' }}
+                style={{ background: '#c0392b', borderColor: '#c0392b', color: '#fff' }}
                 onClick={() => {
                   if (diskPreview?.url) URL.revokeObjectURL(diskPreview.url);
                   setDiskPreview(null);
@@ -1503,7 +1346,7 @@ export const FilesApp: React.FC<FilesAppProps> = ({
             </div>
             {diskPreview ? (
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-                <div style={{ padding: '6px 10px', background: '#222', fontSize: 12, fontWeight: 600 }}>
+                <div style={{ padding: '6px 10px', background: 'var(--app-surface-2, #e4f3eb)', borderBottom: '1px solid var(--app-border-soft, #dcece2)', fontSize: 12, fontWeight: 600 }}>
                   {diskPreview.name}
                 </div>
                 {diskPreview.text !== undefined ? (
@@ -1718,17 +1561,6 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                           >
                             📂 Upload Folder
                           </button>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            className="fm-dropdown-item"
-                            onClick={() => {
-                              setNewMenuOpen(false);
-                              setModal({ type: 'zipStudio' });
-                            }}
-                          >
-                            🔄 ZIP → Code → HTML
-                          </button>
                         </div>
                       )}
                     </div>
@@ -1748,14 +1580,6 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                       title="Phone ya PC ki sari files access karo"
                     >
                       📱 Phone
-                    </button>
-                    <button
-                      type="button"
-                      className="fm-btn"
-                      onClick={() => setModal({ type: 'zipStudio' })}
-                      title=".ZIP ko Code aur phir HTML file mein convert karo"
-                    >
-                      🔄 ZIP→HTML
                     </button>
                     <button
                       type="button"
@@ -1848,8 +1672,8 @@ export const FilesApp: React.FC<FilesAppProps> = ({
             {selectMode && !trashMode && !storageMode && (
               <div
                 style={{
-                  background: '#192a3a',
-                  borderBottom: '1px solid #2b4560',
+                  background: 'var(--app-accent-soft, #e1f4e9)',
+                  borderBottom: '1px solid var(--app-border, #cfe5d7)',
                   padding: '6px 8px',
                   display: 'flex',
                   alignItems: 'center',
@@ -1924,7 +1748,7 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                     type="button"
                     className="fm-btn"
                     disabled={selectedIds.length === 0}
-                    style={{ background: '#a12', borderColor: '#a12' }}
+                    style={{ background: '#c0392b', borderColor: '#c0392b', color: '#fff' }}
                     onClick={() => {
                       for (const id of selectedIds) onTrash(id);
                       onToast(`${selectedIds.length} item(s) Trash mein gaye`);
@@ -1952,8 +1776,8 @@ export const FilesApp: React.FC<FilesAppProps> = ({
             {clipboard && !trashMode && !storageMode && (
               <div
                 style={{
-                  background: '#1c2b3a',
-                  borderBottom: '1px solid #2b445d',
+                  background: 'var(--app-accent-soft, #e1f4e9)',
+                  borderBottom: '1px solid var(--app-border, #cfe5d7)',
                   padding: '5px 8px',
                   display: 'flex',
                   alignItems: 'center',
@@ -2000,7 +1824,7 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                       style={{
                         background: 'transparent',
                         border: 'none',
-                        color: '#aaa',
+                        color: 'var(--app-muted, #5f8270)',
                         cursor: 'pointer',
                         fontSize: 12,
                         padding: '0 3px',
@@ -2015,10 +1839,10 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as FileSortBy)}
                   style={{
-                    background: '#222',
-                    border: '1px solid #333',
-                    borderRadius: 3,
-                    color: '#fff',
+                    background: 'var(--app-surface, #ffffff)',
+                    border: '1px solid var(--app-border, #cfe5d7)',
+                    borderRadius: 6,
+                    color: 'var(--app-text, #18362c)',
                     padding: '4px 6px',
                     fontSize: 11,
                   }}
@@ -2061,12 +1885,12 @@ export const FilesApp: React.FC<FilesAppProps> = ({
             )}
 
             {trashMode && displayedEntries.length > 0 && (
-              <div style={{ padding: '6px 8px', background: '#2a1818', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11 }}>
+              <div style={{ padding: '6px 8px', background: '#fdeeee', borderBottom: '1px solid #f5c9c5', color: '#6c2c26', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11 }}>
                 <span>Trash items ({displayedEntries.length})</span>
                 <button
                   type="button"
                   className="fm-btn"
-                  style={{ background: '#a12', borderColor: '#a12' }}
+                  style={{ background: '#c0392b', borderColor: '#c0392b', color: '#fff' }}
                   onClick={() => {
                     onEmptyTrash();
                     onToast('Trash khali kar diya gaya 🗑');
@@ -2165,10 +1989,10 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
-                                    background: 'rgba(255,255,255,0.08)',
+                                    background: 'var(--app-surface-2, #e4f3eb)',
                                     border: 'none',
-                                    borderRadius: 3,
-                                    color: '#fff',
+                                    borderRadius: 6,
+                                    color: 'var(--app-text, #18362c)',
                                     fontSize: 14,
                                     cursor: 'pointer',
                                     zIndex: 3,
@@ -2249,7 +2073,7 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                                 <button
                                   type="button"
                                   className="fm-btn"
-                                  style={{ background: '#a12', borderColor: '#a12' }}
+                                  style={{ background: '#c0392b', borderColor: '#c0392b', color: '#fff' }}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setModal({ type: 'confirmDelete', entry: en, permanent: true });
@@ -2293,8 +2117,6 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                   onOpen={openItem}
                   onInstall={triggerInstallEntry}
                   onExtract={(en) => triggerExtractArchive(en, en.parentId || cwdId)}
-                  onToCode={triggerConvertArchiveToCode}
-                  onToHtml={(en) => triggerConvertToHtml(en)}
                   onArchive={(en) => {
                     const base = en.name.replace(/\.[^.]+$/, '') || en.name;
                     setModal({ type: 'archive', entryIds: [en.id], value: `${base}.zip` });
@@ -2321,8 +2143,8 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                 </span>
                 <span style={{ opacity: 0.75 }}>{storagePercent}% · Details</span>
               </div>
-              <div style={{ height: 4, background: '#262626', borderRadius: 2, overflow: 'hidden' }}>
-                <div style={{ width: `${Math.max(2, storagePercent)}%`, height: '100%', background: 'var(--accent)' }} />
+              <div style={{ height: 4, background: 'var(--app-border-soft, #dcece2)', borderRadius: 2, overflow: 'hidden' }}>
+                <div style={{ width: `${Math.max(2, storagePercent)}%`, height: '100%', background: 'var(--app-accent, #237b56)' }} />
               </div>
             </div>
           </>
@@ -2336,7 +2158,7 @@ export const FilesApp: React.FC<FilesAppProps> = ({
             style={{
               position: 'absolute',
               inset: 0,
-              background: 'rgba(0,0,0,0.72)',
+              background: 'rgba(7,27,25,0.55)',
               zIndex: 50,
               display: 'flex',
               alignItems: 'center',
@@ -2349,12 +2171,13 @@ export const FilesApp: React.FC<FilesAppProps> = ({
             <div
               style={{
                 width: '100%',
-                maxWidth: modal.type === 'zipStudio' ? 460 : 330,
+                maxWidth: 330,
                 maxHeight: '100%',
                 overflowY: 'auto',
-                background: '#202020',
-                border: '1px solid #3c3c3c',
-                borderRadius: 4,
+                background: 'var(--app-surface, #ffffff)',
+                border: '1px solid var(--app-border, #cfe5d7)',
+                color: 'var(--app-text, #18362c)',
+                borderRadius: 12,
                 padding: 12,
               }}
               onClick={(e) => e.stopPropagation()}
@@ -2378,7 +2201,7 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                         }
                       }
                     }}
-                    style={{ width: '100%', background: '#141414', border: '1px solid #444', color: '#fff', padding: 8, borderRadius: 3, marginBottom: 10 }}
+                    style={{ width: '100%', background: 'var(--app-bg, #f0faf4)', border: '1px solid var(--app-border, #cfe5d7)', color: 'var(--app-text, #18362c)', padding: 8, borderRadius: 8, marginBottom: 10 }}
                   />
                   <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
                     <button type="button" className="fm-btn" onClick={() => setModal(null)}>
@@ -2421,7 +2244,7 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                         }
                       }
                     }}
-                    style={{ width: '100%', background: '#141414', border: '1px solid #444', color: '#fff', padding: 8, borderRadius: 3, marginBottom: 10 }}
+                    style={{ width: '100%', background: 'var(--app-bg, #f0faf4)', border: '1px solid var(--app-border, #cfe5d7)', color: 'var(--app-text, #18362c)', padding: 8, borderRadius: 8, marginBottom: 10 }}
                   />
                   <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
                     <button type="button" className="fm-btn" onClick={() => setModal(null)}>
@@ -2465,7 +2288,7 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                         triggerArchiveCreation(ids, name);
                       }
                     }}
-                    style={{ width: '100%', background: '#141414', border: '1px solid #444', color: '#fff', padding: 8, borderRadius: 3, marginBottom: 10 }}
+                    style={{ width: '100%', background: 'var(--app-bg, #f0faf4)', border: '1px solid var(--app-border, #cfe5d7)', color: 'var(--app-text, #18362c)', padding: 8, borderRadius: 8, marginBottom: 10 }}
                   />
                   <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
                     <button type="button" className="fm-btn" onClick={() => setModal(null)}>
@@ -2536,7 +2359,7 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                     aria-label="New name"
                     value={modal.value}
                     onChange={(e) => setModal({ ...modal, value: e.target.value })}
-                    style={{ width: '100%', background: '#141414', border: '1px solid #444', color: '#fff', padding: 8, borderRadius: 3, marginBottom: 10 }}
+                    style={{ width: '100%', background: 'var(--app-bg, #f0faf4)', border: '1px solid var(--app-border, #cfe5d7)', color: 'var(--app-text, #18362c)', padding: 8, borderRadius: 8, marginBottom: 10 }}
                   />
                   <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
                     <button type="button" className="fm-btn" onClick={() => setModal(null)}>
@@ -2575,7 +2398,7 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                     <button
                       type="button"
                       className="fm-btn"
-                      style={{ background: '#a12', borderColor: '#a12' }}
+                      style={{ background: '#c0392b', borderColor: '#c0392b', color: '#fff' }}
                       onClick={() => {
                         if (modal.permanent) {
                           onDeleteForever(modal.entry.id);
@@ -2676,38 +2499,6 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                         </button>
                       </>
                     )}
-                    {modal.node.kind === 'file' && isArchiveName(modal.node.name) && (
-                      <>
-                        <button
-                          type="button"
-                          className="fm-btn accent"
-                          style={{ justifyContent: 'center', padding: '8px 10px' }}
-                          onClick={async () => {
-                            const target = modal.node;
-                            setModal(null);
-                            const file = await (target.handle as FileSystemFileHandle).getFile();
-                            const saved = await onImportSingleFile(cwdId, file);
-                            if (saved) await triggerConvertArchiveToCode(saved);
-                          }}
-                        >
-                          💻 ZIP → Code
-                        </button>
-                        <button
-                          type="button"
-                          className="fm-btn accent"
-                          style={{ justifyContent: 'center', padding: '8px 10px' }}
-                          onClick={async () => {
-                            const target = modal.node;
-                            setModal(null);
-                            const file = await (target.handle as FileSystemFileHandle).getFile();
-                            const saved = await onImportSingleFile(cwdId, file);
-                            if (saved) await triggerConvertToHtml(saved);
-                          }}
-                        >
-                          🌐 ZIP → HTML
-                        </button>
-                      </>
-                    )}
                     {modal.node.kind === 'file' && detectSoftwarePackageMeta(modal.node.name).installable && (
                       <button
                         type="button"
@@ -2730,28 +2521,6 @@ export const FilesApp: React.FC<FilesAppProps> = ({
                     )}
                   </div>
                 </>
-              )}
-
-              {modal.type === 'zipStudio' && (
-                <ZipConverterStudio
-                  zipEntries={getAllNonTrashedFiles(store).filter((f) => matchesFileCategory(f, 'archives'))}
-                  initialZipId={modal.preselectZipId}
-                  onImportZipFile={(file) => onImportSingleFile(cwdId, file)}
-                  onCreateSampleZip={async () => {
-                    const bytes = createSampleProjectZipBytes();
-                    const sampleFile = new File([bytes.slice().buffer], 'DemoWebApp.zip', {
-                      type: 'application/zip',
-                    });
-                    return await onImportSingleFile(cwdId, sampleFile);
-                  }}
-                  onConvertZipToCode={onConvertArchiveToCode}
-                  onConvertToHtml={onConvertToHtml}
-                  onOpenEntryInEditor={(entry) => setOpenFileId(entry.id)}
-                  onRunHtml={onOpenHtmlInBrowser}
-                  onDownloadEntry={onDownloadEntry}
-                  onToast={onToast}
-                  onClose={() => setModal(null)}
-                />
               )}
 
               {modal.type === 'info' && (

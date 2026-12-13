@@ -88,7 +88,15 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({
           <span>›</span>
         </div>
         {hiddenTiles.length > 0 && (
-          <div style={{ background: '#262626', borderRadius: 6, padding: 10, marginBottom: 8 }}>
+          <div
+            style={{
+              background: 'var(--app-surface, #ffffff)',
+              border: '1px solid var(--app-border-soft, #dcece2)',
+              borderRadius: 10,
+              padding: 10,
+              marginBottom: 8,
+            }}
+          >
             <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Hidden Tiles ({hiddenTiles.length})</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {hiddenTiles.map((t) => (
@@ -118,7 +126,7 @@ export const SettingsApp: React.FC<SettingsAppProps> = ({
           <button
             type="button"
             className="getbtn"
-            style={{ flex: 1, padding: '9px 10px', background: '#444' }}
+            style={{ flex: 1, padding: '9px 10px', background: 'var(--app-surface-3, #c9e8d5)', color: '#205238' }}
             onClick={() => importRef.current?.click()}
           >
             📥 Import Setup

@@ -237,73 +237,88 @@ export const BrowserApp: React.FC<BrowserAppProps> = ({
 
       <div className="appbody" id="browserHome" ref={homeRef} style={{ display: 'flex', flexDirection: 'column' }}>
         <div className="home" style={{ flex: 1, overflowY: 'auto' }}>
-          <h2 style={{ color: 'var(--accent)' }}>WinBrowser</h2>
-          <p style={{ margin: '4px 0 12px', color: '#bbb' }}>
-            Google search neeche wale box mein likho, ya upar address bar se Go dabao.
-          </p>
-          {activeTab?.q && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
-              {ENGINES.map(([name, base]) => (
-                <button
-                  key={name}
-                  type="button"
-                  onClick={() => openInApp(base + encodeURIComponent(activeTab.q))}
-                  style={{
-                    background: 'var(--accent)',
-                    color: '#fff',
-                    padding: '7px 12px',
-                    borderRadius: 4,
-                    border: 'none',
-                    fontWeight: 600,
-                    fontSize: 12,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {searching && <div style={{ color: '#eee', marginBottom: 8 }}>Searching…</div>}
-          {activeTab?.results.map((it) => (
-            <button
-              key={it.url}
-              type="button"
-              onClick={() => openInApp(it.url)}
-              style={{
-                display: 'block',
-                width: '100%',
-                textAlign: 'left',
-                background: '#262626',
-                border: 'none',
-                borderRadius: 6,
-                padding: 10,
-                marginBottom: 8,
-                color: '#eee',
-                cursor: 'pointer',
-              }}
-            >
-              <div style={{ color: '#6cb6ff', fontWeight: 600, marginBottom: 4 }}>{it.title}</div>
-              <div style={{ fontSize: 12, opacity: 0.8 }}>{it.snippet}</div>
-            </button>
-          ))}
-
           <div
             style={{
-              fontSize: 12,
-              margin: '6px 0',
-              color: cseReady === 'ready' ? '#6fdc6f' : cseReady === 'failed' ? '#ff6b6b' : '#ffd24d',
+              background: 'var(--app-surface, #ffffff)',
+              border: '1px solid var(--app-border-soft, #dcece2)',
+              borderRadius: 10,
+              padding: 18,
             }}
           >
-            {cseReady === 'ready'
-              ? '✓ Google search ready. Neeche box mein likho.'
-              : cseReady === 'failed'
-              ? '✗ Google search load nahi hua. Upar address bar se search karo (Wikipedia + engines).'
-              : '⏳ Google search load ho raha hai…'}
-          </div>
-          <div style={{ background: '#fff', borderRadius: 6, padding: 6, marginTop: 8, minHeight: 60 }}>
-            <div className="gcse-search" />
+            <div style={{ fontSize: 11, color: '#71917f', fontWeight: 700, letterSpacing: '0.06em' }}>
+              FREEPC BROWSER
+            </div>
+            <h2 style={{ color: '#176443', margin: '6px 0 6px', fontSize: 22 }}>
+              Browse, search &amp; download
+            </h2>
+            <p style={{ margin: '0 0 14px', color: '#658171', lineHeight: 1.55 }}>
+              Google search neeche wale box mein likho, ya upar address bar se URL kholo.
+            </p>
+            {activeTab?.q && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+                {ENGINES.map(([name, base]) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => openInApp(base + encodeURIComponent(activeTab.q))}
+                    style={{
+                      background: '#237b56',
+                      color: '#fff',
+                      padding: '7px 12px',
+                      borderRadius: 7,
+                      border: 'none',
+                      fontWeight: 600,
+                      fontSize: 12,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {searching && <div style={{ color: '#18362c', marginBottom: 8 }}>Searching…</div>}
+            {activeTab?.results.map((it) => (
+              <button
+                key={it.url}
+                type="button"
+                onClick={() => openInApp(it.url)}
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  textAlign: 'left',
+                  background: '#f5fbf8',
+                  border: '1px solid #dcece2',
+                  borderRadius: 8,
+                  padding: 10,
+                  marginBottom: 8,
+                  color: '#18362c',
+                  cursor: 'pointer',
+                }}
+              >
+                <div style={{ color: '#176443', fontWeight: 700, marginBottom: 4 }}>{it.title}</div>
+                <div style={{ fontSize: 12, color: '#5b7c6b' }}>{it.snippet}</div>
+              </button>
+            ))}
+
+            <div
+              style={{
+                fontSize: 12,
+                margin: '6px 0',
+                fontWeight: 600,
+                color: cseReady === 'ready' ? '#176443' : cseReady === 'failed' ? '#9c362c' : '#8a6213',
+              }}
+            >
+              {cseReady === 'ready'
+                ? '✓ Google search ready. Neeche box mein likho.'
+                : cseReady === 'failed'
+                ? '✗ Google search load nahi hua. Upar address bar se search karo (Wikipedia + engines).'
+                : '⏳ Google search load ho raha hai…'}
+            </div>
+            <div style={{ background: '#fff', border: '1px solid #dcece2', borderRadius: 8, padding: 6, marginTop: 8, minHeight: 54 }}>
+              <div className="gcse-search" />
+            </div>
           </div>
         </div>
       </div>
@@ -329,10 +344,11 @@ export const BrowserApp: React.FC<BrowserAppProps> = ({
               target="_blank"
               rel="noreferrer"
               style={{
-                background: '#262626',
-                color: '#fff',
-                borderRadius: 4,
-                padding: '6px 10px',
+                background: 'var(--app-surface-2, #e4f3eb)',
+                border: '1px solid var(--app-border, #cfe5d7)',
+                color: 'var(--app-text, #18362c)',
+                borderRadius: 8,
+                padding: '5px 10px',
                 fontSize: 13,
                 textDecoration: 'none',
               }}
